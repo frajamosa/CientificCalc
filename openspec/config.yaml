@@ -1,0 +1,12 @@
+schema: spec-driven
+
+context: |
+  Proyecto: calculadora científica web con registro en base de datos de cada acción. ID: PILOTO-CALC.
+  Stack: backend Node.js 24 + Express (JavaScript ESM) + pg; frontend React + Vite; PostgreSQL 16 en Docker.
+  Estructura: backend/ , frontend/ , docs/ . Cada chat del equipo escribe solo en su carpeta.
+  Guías de desarrollo:
+  - Código, comentarios, mensajes de error y commits en español.
+  - Pruebas automáticas con Vitest en cada entrega; `npm test` debe pasar en la carpeta tocada.
+  - Sin secretos en el repo: configuración por variables de entorno con un .env.example.
+  - Ningún script de esquema fuera de lo que entregue el chat DBA.
+  - Entregas pequeñas con commit local; nunca push.
