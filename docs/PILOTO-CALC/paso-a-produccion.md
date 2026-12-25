@@ -232,8 +232,20 @@ El backend y el frontend no dejan datos fuera de la tabla.
 ### Limpieza local opcional
 
 El rollback no elimina el contenedor `piloto-calc-pg` del paso 1. Eliminarlo es una limpieza
-aparte y opcional, y **borra la base completa con todos sus datos**. El comando lo confirma el
-`dba`; todavía no está escrito aquí.
+aparte y opcional, y no reemplaza al rollback.
+
+**Borra la base local completa, con todas las acciones registradas, y no se puede deshacer.** Es
+solo para la base local, nunca para un ambiente real. Si hay que conservar los datos, haz antes
+el respaldo de la sección 7 (`pg_dump` y `docker cp`).
+
+```powershell
+docker rm -f -v piloto-calc-pg
+```
+
+- La opción `-v` elimina también el volumen anónimo donde el contenedor guarda los datos. Sin
+  ella, ese volumen queda huérfano en Docker.
+- El `dba` lo probó en un contenedor desechable creado con la misma imagen: se eliminaron el
+  contenedor y su volumen. No se ejecutó sobre `piloto-calc-pg`.
 
 ## 8. Si algún día se despliega en un ambiente real
 
@@ -257,6 +269,7 @@ Nada de esto está hecho ni probado; el despliegue real está fuera del alcance 
 | Respaldo previo al rollback | `dba` (generar el respaldo; no restaurarlo) |
 | Pasos 3 y 4, con `npm ci` | Documentación, el 25-dic-2026, sobre la unión de los tres commits aprobados (árbol `36142fa`, el mismo que validó QA), con Node.js 24.24.0 y los puertos `3201` y `5373`. `dev-front` probó además `npm ci`, la compilación y `preview` |
 | Verificación del paso 3 y verificación posterior 1 a 5 | Documentación, en esa misma ejecución |
+| Limpieza local opcional | `dba`, en un contenedor desechable |
 | Detener con `Ctrl+C` | No probado: los procesos se detuvieron por su identificador |
 
 Sin verificar en todo el proyecto: `^` como tecla muerta en un teclado físico en español, el uso
