@@ -1,0 +1,330 @@
+:root {
+  --calipso: #65bfb1;
+  --calipso-suave: #e4f2ee;
+  --calipso-medio: #b8d9d2;
+  --calipso-oscuro: #1d4d4a;
+  --sobre-calipso: #0e2626;
+  --petroleo: #316772;
+  --texto: #000000e0;
+  --texto-secundario: #4b7980;
+  --error: #9f2a30;
+  --error-suave: #fdeeee;
+  --aviso: #6b4309;
+  --aviso-suave: #fdf3e3;
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--texto);
+  background: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--petroleo);
+  outline-offset: 2px;
+}
+
+.pagina {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--petroleo);
+}
+
+.contenido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.calculadora {
+  flex: 1 1 560px;
+  min-width: 0;
+  max-width: 680px;
+}
+
+.pantalla {
+  padding: 16px;
+  border-radius: 16px;
+  background: #f0fffa;
+  text-align: right;
+}
+
+.indicadores {
+  display: flex;
+  gap: 8px;
+  min-height: 24px;
+  font-weight: 600;
+  color: var(--petroleo);
+}
+
+.indicador-memoria {
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--calipso);
+  color: var(--sobre-calipso);
+}
+
+.expresion,
+.resultado {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.expresion {
+  min-height: 32px;
+  font-size: 20px;
+  color: var(--calipso-oscuro);
+}
+
+.resultado {
+  min-height: 56px;
+  font-size: 38px;
+  font-weight: 600;
+}
+
+.resultado.anterior {
+  color: var(--texto-secundario);
+}
+
+.resultado[aria-busy='true'] {
+  opacity: 0.5;
+}
+
+.mensajes {
+  /* Espacio para error y aviso juntos, así el teclado no se mueve al aparecer. */
+  min-height: 84px;
+}
+
+.mensajes p {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.mensajes p + p {
+  margin-top: 8px;
+}
+
+.error {
+  background: var(--error-suave);
+  color: var(--error);
+}
+
+.aviso {
+  background: var(--aviso-suave);
+  color: var(--aviso);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.modos,
+.memoria {
+  display: flex;
+  gap: 8px;
+}
+
+.tecla,
+.modo {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--calipso-suave);
+  font-weight: 500;
+}
+
+.tecla:hover,
+.modo:hover {
+  background: var(--calipso-medio);
+}
+
+.modo,
+.memoria .tecla {
+  min-width: 56px;
+  min-height: 40px;
+  border-color: var(--texto-secundario);
+  background: #fff;
+}
+
+.modo[aria-pressed='true'] {
+  border-color: var(--petroleo);
+  background: var(--petroleo);
+  color: #fff;
+}
+
+.tecla[aria-disabled='true'] {
+  border-color: var(--calipso-medio);
+  color: var(--texto-secundario);
+  cursor: default;
+}
+
+.teclas {
+  display: grid;
+  grid-template-columns: 3fr 4fr;
+  gap: 16px;
+}
+
+.cientificas,
+.basicas {
+  display: grid;
+  gap: 8px;
+}
+
+.cientificas {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.basicas {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.basicas .tecla {
+  font-size: 16px;
+}
+
+.cientificas .tecla {
+  background: #fff;
+  border-color: var(--calipso-medio);
+}
+
+.basicas .operador,
+.basicas .borrado {
+  color: var(--calipso-oscuro);
+  font-weight: 600;
+}
+
+.basicas .igual {
+  background: var(--calipso);
+  color: var(--sobre-calipso);
+  font-weight: 600;
+}
+
+.historial {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.historial h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--petroleo);
+}
+
+.historial ol {
+  max-height: 560px;
+  margin: 0;
+  /* Deja espacio para el contorno de foco dentro del área con desplazamiento. */
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.historial li {
+  overflow-wrap: anywhere;
+}
+
+.historial li + li {
+  margin-top: 8px;
+}
+
+.entrada {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+button.entrada {
+  border: 1px solid var(--calipso-medio);
+  border-radius: 10px;
+  background: #fff;
+}
+
+button.entrada:hover {
+  background: var(--calipso-suave);
+}
+
+.entrada-datos {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--texto-secundario);
+}
+
+.entrada-expresion {
+  display: block;
+  font-weight: 500;
+}
+
+.entrada-resultado {
+  display: block;
+  font-weight: 600;
+  color: var(--calipso-oscuro);
+}
+
+.entrada-resultado.con-error {
+  font-weight: 400;
+  color: var(--error);
+}
+
+.vacio {
+  margin: 0;
+  color: var(--texto-secundario);
+}
+
+@media (max-width: 560px) {
+  /* En celular el mensaje de error puede ocupar dos líneas. */
+  .mensajes {
+    min-height: 104px;
+  }
+
+  .teclas {
+    grid-template-columns: 1fr;
+  }
+
+  .cientificas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .cientificas .tecla {
+    min-height: 40px;
+  }
+}
+
+.aviso-historial {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--aviso-suave);
+  color: var(--aviso);
+}
