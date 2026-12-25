@@ -1,16 +1,11 @@
 # Manual de usuario: calculadora científica
 
-> **BORRADOR al 25-dic-2026. No entregar todavía.** Falta la aprobación de la parte del sistema
-> que hace los cálculos, así que los textos exactos de los errores de cálculo pueden cambiar. Las
-> imágenes son provisionales (tomadas durante las pruebas) y se reemplazarán por las definitivas.
-> Este aviso se quita al cerrar el manual.
-
 Esta calculadora funciona en el navegador. Hace operaciones básicas y científicas, y guarda un
 registro de cada acción que realizas.
 
 ## Conoce la pantalla
 
-![Calculadora recién abierta, con el historial vacío](img/01-inicio.jpg)
+![Calculadora recién abierta, con el historial vacío](img/01-inicio.png)
 
 | Zona | Dónde está | Para qué sirve |
 |---|---|---|
@@ -21,18 +16,24 @@ registro de cada acción que realizas.
 | Números y operadores | Teclas verdes | Dígitos, punto, `+`, `-`, `×`, `÷`, paréntesis, `C`, `⌫` y `=` |
 | Historial | A la derecha | Lista de lo que has hecho |
 
+En un celular, el historial queda debajo de la calculadora y puede que tengas que deslizar hacia
+abajo para ver la última fila de teclas (`0`, `.`, `=`, `+`).
+
 ## Cómo hacer un cálculo
 
 1. Pulsa las teclas de la operación. Por ejemplo: `2`, `+`, `3`.
 2. Pulsa `=`.
 3. El resultado aparece en grande bajo la operación, y el cálculo se agrega al historial.
 
+![Resultado de 2+3 en la pantalla y el cálculo en el historial](img/02-calculo.png)
+
 Para seguir calculando:
 
 - Si pulsas un operador (`+`, `-`, `×`, `÷`, `^`, `!`), la operación continúa desde el resultado.
 - Si pulsas un número o una función, empieza una operación nueva.
 
-Una operación puede tener hasta 200 caracteres.
+Una operación puede tener hasta 200 caracteres. Los resultados se muestran con 12 dígitos como
+máximo.
 
 ## Cómo corregir lo que escribiste
 
@@ -51,6 +52,8 @@ Ejemplo, raíz cuadrada de 16:
 2. Pulsa `1`, `6` y `)`.
 3. Pulsa `=`. El resultado es `4`.
 
+![Raíz cuadrada de 16, con resultado 4](img/03-funcion.png)
+
 | Tecla | Qué calcula |
 |---|---|
 | `sin`, `cos`, `tan` | Seno, coseno y tangente de un ángulo |
@@ -60,12 +63,13 @@ Ejemplo, raíz cuadrada de 16:
 | `exp` | El número *e* elevado al valor que escribas |
 | `√` | Raíz cuadrada |
 | `abs` | Valor absoluto (el número sin signo) |
-| `!` | Factorial. Va después del número: `5!` |
+| `!` | Factorial. Va después del número: `5!`. Funciona con enteros desde 0 hasta 170 |
 | `^` | Potencia: `2^10` |
 | `π`, `e` | Los números pi y *e* |
 
-**Escribe siempre el `×`.** Para multiplicar por `π`, por `e` o por un paréntesis, usa `2×π` y no
-`2π`.
+**Escribe siempre el signo de multiplicar.** Para multiplicar por `π`, por `e` o por un paréntesis, usa `2×π` y no
+`2π`. Sin el `×`, la calculadora puede ordenar la operación de otra forma y dar un resultado que
+no esperas, o rechazarla.
 
 ## Cómo cambiar entre grados y radianes
 
@@ -76,6 +80,8 @@ El modo activo se ve arriba a la izquierda de la pantalla. Al abrir la calculado
 
 El modo afecta a `sin`, `cos`, `tan`, `asin`, `acos` y `atan`. Por ejemplo, `sin(90)` da `1` en
 grados, y `sin(π÷2)` da `1` en radianes.
+
+![Modo RAD activo y el cálculo sin(π÷2) con resultado 1](img/04-radianes.png)
 
 ## Cómo usar la memoria
 
@@ -95,6 +101,8 @@ Ejemplo:
 2. Pulsa `MS`. Aparece la `M`.
 3. Pulsa `C` para limpiar la pantalla.
 4. Pulsa `MR`, `+`, `1` y `=`. El resultado es `26`.
+
+![Indicador M en la pantalla y el resultado 26 después de usar la memoria](img/05-memoria.png)
 
 Las teclas de memoria se ven más claras cuando no tienen nada que hacer: `MS` y `M+` necesitan un
 resultado, y `MR` y `MC` necesitan un número guardado.
@@ -119,19 +127,20 @@ hacen nada: para los decimales usa el punto.
 
 El historial muestra, de lo más reciente a lo más antiguo, todo lo que has hecho: los cálculos
 con su resultado o error, y también acciones como limpiar, cambiar de modo o usar la memoria.
-Cada entrada indica la hora.
+Cada entrada indica la hora. Muestra hasta las 100 acciones más recientes.
 
-![Historial con dos cálculos; el más reciente está arriba](img/02-historial.jpg)
+![Historial con varios cálculos y acciones; lo más reciente está arriba](img/07-historial.png)
 
 **Para volver a usar un cálculo:**
 
-1. Haz clic en el cálculo dentro del historial.
+1. Haz clic en el cálculo dentro del historial. Los cálculos son las entradas con borde.
 2. La operación reemplaza lo que hay en la pantalla.
 3. Edítala si quieres y pulsa `=`.
 
-![Pantalla después de hacer clic en el cálculo 1+1 del historial](img/03-reutilizar.jpg)
+![Pantalla después de hacer clic en el cálculo 1+1 del historial](img/08-reutilizar.png)
 
-Hasta que pulses `=`, la pantalla sigue mostrando el resultado del cálculo anterior.
+Hasta que pulses `=`, la pantalla sigue mostrando, en un tono más claro, el resultado del cálculo
+anterior.
 
 **Atención con los ángulos:** al reutilizar un cálculo no se cambia el modo. Cada cálculo del
 historial indica con qué modo se hizo (`DEG` o `RAD`). Si era en radianes y ahora estás en grados,
@@ -146,16 +155,23 @@ calculadora en una pestaña nueva.
 
 Aparecen en rojo, en la pantalla. Tu operación no se borra: corrígela y pulsa `=` de nuevo.
 
-![Mensaje de error en la pantalla al dividir por cero](img/04-error-de-calculo.jpg)
+![Mensaje «No se puede dividir por cero.» en la pantalla](img/06-error.png)
 
-| Qué pasó | Ejemplo | Cómo se ve en el historial | Qué hacer |
-|---|---|---|---|
-| La operación está mal escrita | `2+×3` | Expresión no válida | Revisa los operadores y los paréntesis |
-| Dividiste por cero | `5÷0` | División por cero | Cambia el divisor |
-| El valor no sirve para esa función | `√(-4)`, `log(0)` | Valor fuera de dominio | Usa un valor permitido para la función |
-| El resultado es demasiado grande para mostrarlo | Por confirmar | Resultado fuera de rango | Usa valores más pequeños |
+| Mensaje en la pantalla | Ejemplo | Qué hacer |
+|---|---|---|
+| «La expresión no es válida. Revisa los números, operadores y paréntesis.» | `2+×3`, o un paréntesis sin cerrar | Revisa que no falten números ni paréntesis |
+| «No se puede dividir por cero.» | `5÷0` | Cambia el divisor |
+| «No existe la raíz cuadrada de un número negativo.» | `√(-4)` | Usa un número desde cero |
+| «El logaritmo solo existe para números mayores que cero.» | `log(0)` | Usa un número mayor que cero |
+| «El arcoseno solo existe para valores entre -1 y 1.» (o «El arcocoseno…») | `asin(2)` | Usa un valor entre -1 y 1 |
+| «El factorial solo existe para números enteros desde cero.» | `(-3)!`, `2.5!` | Usa un entero desde cero |
+| «La tangente no existe para ese ángulo.» | `tan(90)` en grados | Usa otro ángulo |
+| «No se puede elevar un número negativo a un exponente con decimales.» | `(-8)^0.5` | Usa un exponente entero o una base positiva |
+| «El resultado es demasiado grande o demasiado pequeño para mostrarlo.» | `10^400`, `171!` | Usa valores más moderados |
+| «La expresión admite como máximo 200 caracteres.» | Una operación muy larga | Acorta la operación o divídela en partes |
 
-*(Pendiente: el texto exacto de cada mensaje en la pantalla se agregará cuando esté aprobado.)*
+En el historial, estos cálculos aparecen con un texto corto en rojo: «Expresión no válida»,
+«División por cero», «Valor fuera de dominio» o «Resultado fuera de rango».
 
 ### Avisos
 
@@ -166,9 +182,21 @@ Aparecen en rojo, en la pantalla. Tu operación no se borra: corrígela y pulsa 
 | «El historial no está disponible en este momento.» | No se pudo consultar el historial. La calculadora sigue funcionando | Sigue trabajando; el historial se actualiza solo cuando vuelve |
 | «Aquí aparecerán tus cálculos.» | Todavía no has hecho nada en esta pestaña | Nada |
 
-![Aviso «El cálculo no quedó registrado» junto al resultado](img/05-sin-registro.jpg)
+![Aviso «El cálculo no quedó registrado» junto al resultado, y aviso del historial](img/09-sin-registro.png)
 
-![Mensaje «No se pudo conectar con el servidor. Intenta de nuevo.»](img/06-sin-conexion.jpg)
+![Mensaje «No se pudo conectar con el servidor. Intenta de nuevo.»](img/10-sin-conexion.png)
+
+## Límites de precisión
+
+La calculadora trabaja con unos 15 dígitos internos y muestra 12. En casos extremos el resultado
+puede no ser exacto:
+
+- **Tangente muy cerca de 90 grados**, o de ángulos enormes: los últimos dígitos pueden variar.
+  Por ejemplo, `tan(89.9999999)`.
+- **Restas entre números casi iguales con muchos decimales:** el resultado puede ser `0`. Por
+  ejemplo, `9.200000000000001-9.2` da `0`.
+
+En el uso habitual no lo notarás.
 
 ## Qué queda registrado
 
