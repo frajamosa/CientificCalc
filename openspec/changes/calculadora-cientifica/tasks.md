@@ -10,7 +10,7 @@
 ## 3. Frontend
 
 - [x] 3.1 [front] E-03: calculadora (teclado, pantalla, uso con teclado físico, modo angular, memoria, mensajes de error), con pruebas
-- [ ] 3.2 [front] E-04: sesión, registro de acciones de la interfaz y panel de historial, con pruebas
+- [x] 3.2 [front] E-04: sesión, registro de acciones de la interfaz y panel de historial, con pruebas
 
 ## 4. Cierre
 
