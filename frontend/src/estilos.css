@@ -303,6 +303,11 @@ button.entrada:hover {
 }
 
 @media (max-width: 560px) {
+  /* En celular el mensaje de error puede ocupar dos líneas. */
+  .mensajes {
+    min-height: 104px;
+  }
+
   .teclas {
     grid-template-columns: 1fr;
   }

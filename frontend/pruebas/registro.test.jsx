@@ -38,7 +38,7 @@ describe('Registro de las acciones de la interfaz', () => {
     await pulsar(usuario, 'MS', 'M+', 'MR', 'MC', '⌫', 'RAD', 'C')
     await waitFor(() => expect(acciones(api)).toEqual([
       { tipo: 'MEMORIA_GUARDAR', detalle: '25', modoAngular: 'DEG' },
-      { tipo: 'MEMORIA_SUMAR', detalle: '25', modoAngular: 'DEG' },
+      { tipo: 'MEMORIA_SUMAR', detalle: '50', modoAngular: 'DEG' },
       { tipo: 'MEMORIA_RECUPERAR', detalle: '50', modoAngular: 'DEG' },
       { tipo: 'MEMORIA_LIMPIAR', modoAngular: 'DEG' },
       { tipo: 'BORRAR', modoAngular: 'DEG' },

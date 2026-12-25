@@ -76,9 +76,10 @@ export function aplicar(estado, accion) {
 const DETALLES = {
   LIMPIAR: () => undefined,
   BORRAR: () => undefined,
-  CAMBIO_MODO: (_antes, accion) => accion.modo,
-  MEMORIA_GUARDAR: (antes) => antes.resultado,
-  MEMORIA_SUMAR: (antes) => antes.resultado,
+  CAMBIO_MODO: (_antes, _accion, despues) => despues.modoAngular,
+  // En memoria se informa el valor que queda guardado, no el sumando.
+  MEMORIA_GUARDAR: (_antes, _accion, despues) => despues.memoria,
+  MEMORIA_SUMAR: (_antes, _accion, despues) => despues.memoria,
   MEMORIA_RECUPERAR: (antes) => antes.memoria,
   MEMORIA_LIMPIAR: () => undefined,
   HISTORIAL_REUTILIZAR: (_antes, accion) => aExpresionApi(accion.expresion),
@@ -89,7 +90,7 @@ export function registroDe(antes, accion, despues) {
   if (antes === despues || !Object.hasOwn(DETALLES, accion.tipo)) return null
   return {
     tipo: accion.tipo,
-    detalle: DETALLES[accion.tipo](antes, accion),
+    detalle: DETALLES[accion.tipo](antes, accion, despues),
     modoAngular: despues.modoAngular,
   }
 }
