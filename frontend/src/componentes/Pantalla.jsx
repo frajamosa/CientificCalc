@@ -1,5 +1,5 @@
 export function Pantalla({ estado }) {
-  const { expresion, resultado, error, aviso, calculando, modoAngular, memoria } = estado
+  const { expresion, resultado, error, aviso, calculada, calculando, modoAngular, memoria } = estado
   return (
     <section className="pantalla" aria-label="Pantalla">
       <div className="indicadores">
@@ -13,7 +13,12 @@ export function Pantalla({ estado }) {
       <div className="expresion" role="group" aria-label="Expresión" data-testid="expresion">
         {expresion}
       </div>
-      <output className="resultado" aria-label="Resultado" aria-busy={calculando} data-testid="resultado">
+      <output
+        className={calculada ? 'resultado' : 'resultado anterior'}
+        aria-label="Resultado"
+        aria-busy={calculando}
+        data-testid="resultado"
+      >
         {resultado}
       </output>
       <div className="mensajes">

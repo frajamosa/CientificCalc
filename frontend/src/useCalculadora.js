@@ -1,13 +1,17 @@
 import { useCallback, useRef, useState } from 'react'
 import { calcular } from './logica/api.js'
-import { aplicar, ESTADO_INICIAL } from './logica/estado.js'
+import { aplicar, ESTADO_INICIAL, registroDe } from './logica/estado.js'
 import { aExpresionApi } from './logica/expresion.js'
 
 /**
  * Estado de la calculadora. Las teclas pulsadas mientras se espera a la API se
  * guardan y se aplican en orden al llegar la respuesta, para no perder ninguna.
+ *
+ * `alRegistrar` recibe cada acción que se debe informar a la API, `antesDeCalcular`
+ * permite esperar a que esos registros salgan primero, para conservar el orden, y
+ * `alCalcular` avisa que terminó un cálculo. Deben ser estables entre renderizados.
  */
-export function useCalculadora() {
+export function useCalculadora({ alRegistrar, antesDeCalcular, alCalcular }) {
   const [estado, setEstado] = useState(ESTADO_INICIAL)
   const actual = useRef(ESTADO_INICIAL)
   const enEspera = useRef([])
@@ -15,8 +19,11 @@ export function useCalculadora() {
 
   const ejecutar = useCallback((accion) => {
     const cambiar = (cambio) => {
-      actual.current = aplicar(actual.current, cambio)
+      const antes = actual.current
+      actual.current = aplicar(antes, cambio)
       setEstado(actual.current)
+      const registro = registroDe(antes, cambio, actual.current)
+      if (registro) alRegistrar(registro)
     }
 
     const iniciarCalculo = async () => {
@@ -25,10 +32,13 @@ export function useCalculadora() {
       const control = new AbortController()
       enCurso.current = control
       cambiar({ tipo: 'CALCULO_INICIADO' })
+      await antesDeCalcular()
+      if (enCurso.current !== control) return
       const respuesta = await calcular(aExpresionApi(expresion), modoAngular, control.signal)
       if (enCurso.current !== control) return // `C` canceló este cálculo.
       enCurso.current = null
       cambiar({ tipo: 'CALCULO_TERMINADO', respuesta })
+      alCalcular()
       while (enEspera.current.length && !enCurso.current) procesar(enEspera.current.shift())
     }
 
@@ -42,11 +52,12 @@ export function useCalculadora() {
     if (accion.tipo === 'LIMPIAR' && !esperaMemoria) {
       enCurso.current?.abort()
       enCurso.current = null
-      enEspera.current = []
+      // Lo pulsado antes de `C` también ocurrió (y se registra), salvo los cálculos pendientes.
+      enEspera.current.splice(0).filter(({ tipo }) => tipo !== 'CALCULAR').forEach(procesar)
     }
     if (enCurso.current) enEspera.current.push(accion)
     else procesar(accion)
-  }, [])
+  }, [alRegistrar, antesDeCalcular, alCalcular])
 
   return { estado, ejecutar }
 }

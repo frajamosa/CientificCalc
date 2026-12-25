@@ -23,6 +23,16 @@ export function aExpresionApi(visible) {
   return salida
 }
 
+/** Operación inversa de `aExpresionApi`, para mostrar lo que devuelve el historial. */
+export function aExpresionVisible(api) {
+  return api
+    .replaceAll(' ', '')
+    .replaceAll('sqrt(', '√(')
+    .replaceAll('pi', 'π')
+    .replaceAll('*', '×')
+    .replaceAll('/', '÷')
+}
+
 /** Quita el último elemento; una función como `sin(` se borra entera. */
 export function borrarUltimo(visible) {
   return visible.replace(ULTIMO, '')
