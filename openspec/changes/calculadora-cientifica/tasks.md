@@ -1,6 +1,6 @@
 ## 1. Base de datos
 
-- [ ] 1.1 [dba] B-01: tabla `accion_log` con restricciones e índice; scripts de ejecución y rollback probados en Docker; LEEME con cómo levantar la base local
+- [x] 1.1 [dba] B-01: tabla `accion_log` con restricciones e índice; scripts de ejecución y rollback probados en Docker; LEEME con cómo levantar la base local
 
 ## 2. Backend
 
