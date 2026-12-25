@@ -1,36 +1,38 @@
 # Documento técnico: calculadora científica
 
-> **Estado al 25-dic-2026: están aprobadas por QA la base de datos (B-01) y toda la interfaz
-> (E-03 y E-04).** El backend no está aprobado: E-01 y E-02 siguen en QA y aquí no se documenta
-> su código. Lo marcado 🔲 viene de la especificación aprobada
-> (`openspec/changes/calculadora-cientifica/`, commit `927fdb2`) y describe lo que el sistema
-> **deberá** hacer. Cada sección se comprueba contra el código cuando QA aprueba su entrega.
+> **Estado al 25-dic-2026: las cinco entregas están aprobadas por QA** (B-01, E-01, E-02, E-03 y
+> E-04) y este documento se comprobó contra su código. **Falta la validación integrada final de
+> QA** (tarea 4.1), que está en curso: si encuentra algo, este documento se actualizará. Las ramas
+> todavía no están integradas en `PILOTO-CALC-proyecto`.
+>
+> Especificación: `openspec/changes/calculadora-cientifica/` (commit `927fdb2`).
 
 ## Estado de las entregas
 
-Marcas usadas en cada sección:
+Marcas usadas:
 
-- 🔲 **Especificado:** está en la especificación aprobada; no está aprobado por QA.
 - ✅ **Aprobado:** QA lo aprobó y este documento se comprobó contra el código.
-- **Por definir en X:** la especificación no lo fija; se completará con la entrega X.
+- **Criterio del coordinador (C1 a C9):** decisión del coordinador del proyecto para un punto que
+  la especificación no define. No es texto de la especificación. Están en `estado.md` de la
+  carpeta de equipo.
 
 | Entrega | Qué incluye | Responsable | Estado | Secciones que confirma |
 |---|---|---|---|---|
 | B-01 | Tabla `accion_log`, scripts y base local | `dba` | ✅ Aprobada (commit `b6fa031`) | 4, 8, 9 |
-| E-01 | API de cálculo | `dev-back` | 🔲 En QA (tercera vuelta) | 2, 3, 5, 6.1, 7, 8, 9 |
-| E-02 | Registro de acciones e historial | `dev-back` | 🔲 En QA | 5, 6, 8 |
+| E-01 | API de cálculo | `dev-back` | ✅ Aprobada en la vuelta 3 (commit `1e5467c`, revisada sobre `26fc74e`) | 2, 3, 5, 6.1, 7, 8, 9 |
+| E-02 | Registro de acciones e historial | `dev-back` | ✅ Aprobada (commit `26fc74e`) | 5, 6, 8 |
 | E-03 | Calculadora (interfaz) | `dev-front` | ✅ Aprobada (commit `fb583dd`). QA repitió sus 7 escenarios al aprobar E-04 | 2, 3, 6.4, 7, 8, 9 |
 | E-04 | Sesión, registro e historial en la interfaz | `dev-front` | ✅ Aprobada (commit `34af9a9`) | 3, 6.3, 6.4 |
 
 ## 1. Propósito y alcance
 
-Estado: 🔲 Especificado.
+Estado: ✅ Construido y aprobado por entregas.
 
 Calculadora científica web cuyo uso queda auditado: cada acción del usuario se registra en una
 base de datos PostgreSQL. Es también el proyecto piloto del skill `equipo-proyecto`
 (ID `PILOTO-CALC`).
 
-Capacidades previstas:
+Capacidades:
 
 - `calculo-cientifico`: evaluar expresiones matemáticas en el backend.
 - `registro-acciones`: registrar cada acción y consultar el historial de la sesión.
@@ -41,21 +43,22 @@ e internacionalización.
 
 ## 2. Arquitectura y componentes
 
-Estado: 🔲 Especificado.
+Estado: ✅ Aprobado (B-01, E-01 a E-04).
 
 ```mermaid
 flowchart LR
     U[Usuario] --> F["Interfaz web<br/>React + Vite<br/>puerto 5173"]
     F -->|"/api (proxy de Vite)"| B["API<br/>Node.js 24 + Express<br/>puerto 3001"]
-    B --> C["Módulo puro de cálculo<br/>mathjs restringido"]
+    B --> C["Módulo puro de cálculo<br/>calculo.js"]
     B -->|pg| D[("PostgreSQL 16 en Docker<br/>base calculadora<br/>puerto 55432")]
 ```
 
 | Componente | Tecnología | Responsabilidad |
 |---|---|---|
 | Interfaz | React 19 + Vite 8, JavaScript | ✅ E-03: pantalla, teclado, teclado físico, memoria y modo angular. ✅ E-04: sesión, registro de acciones y panel de historial |
-| API | Node.js 24, JavaScript ESM, Express | Validar peticiones, calcular, registrar y entregar el historial |
-| Módulo de cálculo | `mathjs` con ámbito restringido | Evaluar expresiones; separado de Express para probarlo sin servidor |
+| API | Node.js 24, JavaScript ESM, Express 5 | Validar peticiones, calcular, registrar y entregar el historial (`backend/src/app.js`) |
+| Módulo de cálculo | `backend/src/calculo.js`; `mathjs` solo analiza la sintaxis | Evaluar expresiones; no conoce Express ni la base, así que se prueba sin servidor |
+| Registro | `backend/src/registro.js`, driver `pg` | Insertar en `accion_log` y consultar el historial |
 | Base de datos | PostgreSQL 16, contenedor `piloto-calc-pg` | Guardar las acciones en `accion_log` |
 
 ## 3. Estructura del repositorio
@@ -65,13 +68,26 @@ flowchart LR
 | `openspec/config.yaml` | Stack y guías de desarrollo | Existe |
 | `openspec/changes/calculadora-cientifica/` | Especificación aprobada: propuesta, diseño, tareas y specs | Existe |
 | `docs/documento-tecnico.md` | Este documento | Existe |
-| `backend/` | API | 🔲 Por construir (E-01, E-02) |
+| `backend/` | API | ✅ E-01 y E-02 (detalle abajo) |
 | `frontend/` | Interfaz | ✅ E-03 y E-04 (detalle abajo) |
 | `docs/PILOTO-CALC/bd/B-01_02_ejecucion.sql` | Crea la tabla `accion_log` y su índice | ✅ B-01 |
 | `docs/PILOTO-CALC/bd/B-01_03_rollback.sql` | Elimina la tabla `accion_log` | ✅ B-01 |
 | `docs/PILOTO-CALC/bd/B-01_LEEME.md` | Cómo levantar la base local, conexión y evidencia de pruebas | ✅ B-01 |
 
-Los archivos de `backend/` están por definir cuando QA apruebe E-01.
+Archivos de `backend/` (E-01 y E-02):
+
+| Ruta | Contenido |
+|---|---|
+| `backend/package.json` | Dependencias y comandos `start`, `test` y `test:integracion`. Exige Node.js 24 o superior |
+| `backend/.env.example` | Variables `PORT` y `PG*` para la base local de prueba |
+| `backend/src/server.js` | Punto de entrada: crea el registro y pone la aplicación a escuchar |
+| `backend/src/app.js` | `crearApp({ registro })`: rutas, revisión de sesión y manejo de errores |
+| `backend/src/calculo.js` | `calcular(expresion, modoAngular)`: módulo puro de cálculo |
+| `backend/src/validacion.js` | `validarSesion`, `validarCalculo`, `validarAccion` y `validarLimite` |
+| `backend/src/registro.js` | `crearRegistro()`: acceso a `accion_log`; `registroNoDisponible` para cuando no hay base |
+| `backend/src/errores.js` | Clases `ErrorApi` y `ErrorCalculo` |
+| `backend/test/` | Pruebas que no necesitan base de datos (Vitest y Supertest) |
+| `backend/test-integracion/registro.test.js` | Pruebas contra una base real |
 
 Archivos de `frontend/` (E-03 y E-04):
 
@@ -96,14 +112,15 @@ Archivos de `frontend/` (E-03 y E-04):
 | `frontend/src/estilos.css` | Estilos |
 | `frontend/pruebas/` | 67 pruebas con Vitest y Testing Library; `apiSimulada.js` reemplaza `fetch` |
 
-Los archivos de B-01 están en la rama `worktree-kind-murdock-c91428` (commit `b6fa031`) y los de E-03
-y E-04 en `worktree-xenodochial-northcutt-b0e883` (commit `34af9a9`). Llegarán a la rama del proyecto,
+Los archivos de B-01 están en la rama `worktree-kind-murdock-c91428` (commit `b6fa031`), los de E-01
+y E-02 en `worktree-hopeful-leavitt-5e3966` (commit `26fc74e`) y los de E-03 y E-04 en
+`worktree-xenodochial-northcutt-b0e883` (commit `34af9a9`). Llegarán a la rama del proyecto,
 `PILOTO-CALC-proyecto`, con la integración final.
 
 ## 4. Modelo de datos
 
-Estado: ✅ Aprobado por QA (B-01, commit `b6fa031`). La prueba integrada con la aplicación queda
-para E-02, porque todavía no hay código que use la tabla.
+Estado: ✅ Aprobado por QA (B-01, commit `b6fa031`). QA hizo la prueba integrada de la tabla con
+la aplicación al aprobar E-02.
 
 Base `calculadora`, esquema `public`, con una sola tabla: `accion_log`. La crea
 `docs/PILOTO-CALC/bd/B-01_02_ejecucion.sql`.
@@ -134,9 +151,9 @@ Lo que debe saber quien programa contra la tabla:
 
 - El driver `pg` de Node entrega el `id` como texto (`"12"`), porque es `bigint`.
 - La tabla no limita el largo de los textos. El máximo de 200 caracteres de `expresion` y
-  `detalle` lo debe validar la API (🔲 E-01 y E-02).
-- Para el historial, el DBA recomienda `ORDER BY creado_en DESC, id DESC`: el `id` desempata si dos
-  filas tienen la misma fecha, y la consulta usa el índice igual.
+  `detalle` lo valida la API (`backend/src/validacion.js`).
+- El historial se consulta con `ORDER BY creado_en DESC, id DESC`, como recomendó el DBA: el `id`
+  desempata si dos filas tienen la misma fecha, y la consulta usa el índice igual.
 
 ### Scripts
 
@@ -173,11 +190,21 @@ No verificado por QA: la medición del uso del índice con 20.011 filas, que es 
 
 ## 5. API
 
-Estado: 🔲 Especificado. Se confirma con E-01 y E-02, que siguen en QA; esta sección describe
-solo la especificación.
+Estado: ✅ Aprobado por QA (E-01 y E-02, commit `26fc74e`).
 
-**Encabezado obligatorio en los tres endpoints:** `X-Sesion-Id`, con un UUID. Si falta o no es
-válido, la API responde `400` con `SESION_INVALIDA` y no registra nada.
+Reglas comunes a los tres endpoints:
+
+- **Encabezado obligatorio `X-Sesion-Id`**, con un UUID. Si falta o no es válido, la API responde
+  `400` con `SESION_INVALIDA` y no registra nada.
+- La sesión se revisa antes de leer el cuerpo. Por eso, si la sesión y la petición son inválidas
+  a la vez, responde `SESION_INVALIDA` (criterio C2).
+- Todos los errores tienen la misma forma, con `mensaje` en español (criterio C1 para `400` y `503`):
+
+  ```json
+  { "error": { "codigo": "PETICION_INVALIDA", "mensaje": "El modo angular debe ser DEG o RAD." } }
+  ```
+
+- Las respuestas llevan `Cache-Control: no-store`.
 
 ### 5.1 `POST /api/calcular`
 
@@ -189,7 +216,7 @@ Entrada:
 
 | Campo | Regla |
 |---|---|
-| `expresion` | Obligatoria, no vacía, máximo 200 caracteres |
+| `expresion` | Texto obligatorio, no vacío, máximo 200 caracteres |
 | `modoAngular` | `DEG` o `RAD`. Si no viene, se usa `DEG` |
 
 Respuesta `200`:
@@ -201,25 +228,72 @@ Respuesta `200`:
 `resultado` es un texto, redondeado a un máximo de 12 dígitos significativos. `registrado` indica
 si la acción quedó guardada en la base.
 
-Elementos permitidos en la expresión:
-
-- Números, decimales, signo negativo y paréntesis.
-- Operadores `+`, `-`, `*`, `/`, `^` y factorial `!`.
-- Constantes `pi` y `e`.
-- Funciones `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `log` (base 10), `ln` (natural), `sqrt`,
-  `abs` y `exp`.
-
-Cualquier otro identificador se rechaza con `EXPRESION_INVALIDA`. El modo angular afecta los
-argumentos de `sin`, `cos` y `tan`, y los resultados de `asin`, `acos` y `atan`.
-
-Respuesta `422`, cuando la expresión no se puede evaluar:
+Respuesta `422`, cuando la expresión no se puede evaluar. Solo aquí y en `200` viene `registrado`:
 
 ```json
 {
-  "error": { "codigo": "DIVISION_POR_CERO", "mensaje": "<texto en español para el usuario>" },
+  "error": { "codigo": "DIVISION_POR_CERO", "mensaje": "No se puede dividir por cero." },
   "registrado": true
 }
 ```
+
+#### Qué acepta la expresión
+
+- Números, decimales, signo negativo, paréntesis y espacios.
+- Operadores `+`, `-`, `*`, `/`, `^` y factorial `!`.
+- Constantes `pi` y `e`.
+- Funciones `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `log` (base 10), `ln` (natural), `sqrt`,
+  `abs` y `exp`, con un solo argumento.
+
+Cualquier otro carácter, identificador o función se rechaza con `EXPRESION_INVALIDA`, antes de
+calcular nada. También se rechazan los literales `0x`, `0o`, `0b`, `Infinity` y `NaN`.
+
+El modo angular afecta los argumentos de `sin`, `cos` y `tan`, y los resultados de `asin`, `acos`
+y `atan`.
+
+#### Cómo se calcula
+
+`calcular(expresion, modoAngular)` en `backend/src/calculo.js`:
+
+1. `analizar`: revisa los caracteres permitidos y obtiene el árbol de sintaxis con `parse` de
+   `mathjs`. `mathjs` no evalúa nada.
+2. `validar`: recorre el árbol y rechaza cualquier nodo que no esté en la lista blanca
+   (`CONSTANTES`, `FUNCIONES`, `OPERADORES`).
+3. `evaluar`: calcula con las funciones propias del archivo, para que cada error salga con su
+   código.
+4. `formatear`: redondea a 12 dígitos significativos.
+
+Cada valor intermedio lleva una cota de su error de redondeo acumulado. Un resultado que no
+supera su propio error se considera ruido y vale 0. Así `0.1 + 0.2 - 0.3` da `0` y `sin(pi)` da
+`0`, mientras que una diferencia exacta, aunque sea pequeña, se conserva. Lo que se corrige como
+ruido tiene un tope (`RUIDO_RELATIVO`, 1e-14 de la magnitud), muy por debajo de los 12 dígitos
+visibles.
+
+En grados, seno y coseno son exactos en los ángulos notables: `sin(30)` da `0.5` y `tan(45)` da `1`.
+
+#### Casos que conviene conocer
+
+- **Resultado demasiado pequeño** (criterio C5): si una operación da 0 solo porque su valor real
+  es demasiado pequeño (`exp(-1000)`, `10^-400`), responde `RESULTADO_FUERA_DE_RANGO`, igual que
+  con los infinitos.
+- **Factorial:** solo enteros desde 0. Sobre 170 responde `RESULTADO_FUERA_DE_RANGO`.
+- **Multiplicación implícita** (criterio C6): `2pi` y `2(3)` se aceptan, pero su prioridad varía:
+  `4/(2)(2)` da `1` y `1/2pi` da `(1/2)·pi`. Se recomienda escribir siempre el `*`.
+- **Notación científica** (criterio C9): `2e+3` es 2000. La interfaz envía `2 e+3` cuando el
+  usuario quiso decir «2 por e, más 3».
+
+#### Límites de precisión
+
+Observaciones de QA que no bloquearon la aprobación (`qa/E-01-vuelta-3.md`). Vienen de la
+precisión doble de los números:
+
+- `tan` pierde dígitos muy cerca de 90°: `tan(89.9999999)` en `DEG` da `572957829.146` y el valor
+  exacto es `572957795.131`.
+- `tan(atan(x))` pierde dígitos con `x` grande, y desde cerca de 10^16 responde
+  `FUERA_DE_DOMINIO`.
+- Una resta entre números casi iguales puede dar 0: `9.200000000000001-9.2` da `0`.
+- `(acos(cos(3)))!` en `DEG` responde `FUERA_DE_DOMINIO`, aunque el valor exacto es 6. Pasa igual
+  con 1, 2 y 4. Es muy poco probable en uso real.
 
 ### 5.2 `POST /api/acciones`
 
@@ -232,34 +306,34 @@ Registra las acciones que no son un cálculo.
 | Campo | Regla |
 |---|---|
 | `tipo` | Obligatorio, uno de la tabla siguiente. `CALCULO` no se acepta aquí |
-| `detalle` | Opcional, máximo 200 caracteres |
+| `detalle` | Texto opcional, máximo 200 caracteres. En `CAMBIO_MODO` es obligatorio y debe ser `DEG` o `RAD` (criterio C8) |
 | `modoAngular` | Opcional, `DEG` o `RAD` |
 
 | Tipo | Acción del usuario | Control en la interfaz |
 |---|---|---|
 | `LIMPIAR` | Borrar todo | `C` |
-| `BORRAR` | Borrar el último carácter | `⌫` |
-| `CAMBIO_MODO` | Cambiar entre DEG y RAD; el modo nuevo va en `detalle` | Control de modo angular |
+| `BORRAR` | Borrar el último elemento | `⌫` |
+| `CAMBIO_MODO` | Cambiar entre DEG y RAD; el modo nuevo va en `detalle` | Botones `DEG` y `RAD` |
 | `MEMORIA_GUARDAR` | Guardar el resultado en memoria | `MS` |
 | `MEMORIA_SUMAR` | Sumar el resultado a la memoria | `M+` |
 | `MEMORIA_RECUPERAR` | Insertar la memoria en la expresión | `MR` |
 | `MEMORIA_LIMPIAR` | Limpiar la memoria | `MC` |
 | `HISTORIAL_REUTILIZAR` | Reutilizar una entrada del historial | Clic en un cálculo del panel |
 
-Respuesta `201`: `{ "registrado": true }`.
+Respuesta `201`: `{ "registrado": true }`. Qué envía la interfaz en `detalle`: sección 6.3.
 
 ### 5.3 `GET /api/historial?limite=N`
 
 Devuelve solo las acciones de la sesión del encabezado, de la más reciente a la más antigua.
-`limite` es 20 por defecto y 100 como máximo; un valor inválido responde `400`.
+`limite` es un entero entre 1 y 100; si no viene, vale 20.
 
-Respuesta `200` (valores de ejemplo):
+Respuesta `200`:
 
 ```json
 {
   "acciones": [
     {
-      "id": 1,
+      "id": 12,
       "tipo": "CALCULO",
       "expresion": "2+2",
       "resultado": "4",
@@ -272,24 +346,61 @@ Respuesta `200` (valores de ejemplo):
 }
 ```
 
-El formato exacto de `id` y `creadoEn` está por definir en E-02.
+`id` es un número y `creadoEn` una fecha ISO 8601 en UTC. En los cálculos con error, `error` trae
+solo el código, no el mensaje.
 
 ### 5.4 Códigos de error
 
 | HTTP | Código | Cuándo ocurre | Endpoints |
 |---|---|---|---|
 | `400` | `SESION_INVALIDA` | `X-Sesion-Id` falta o no es un UUID | Los tres |
-| `400` | `PETICION_INVALIDA` | Datos de entrada que no cumplen las reglas | Los tres |
+| `400` | `PETICION_INVALIDA` | Datos de entrada que no cumplen las reglas, o un cuerpo que no es JSON válido | Los tres |
 | `422` | `EXPRESION_INVALIDA` | Sintaxis incorrecta o identificador no permitido | `/api/calcular` |
-| `422` | `DIVISION_POR_CERO` | División por cero | `/api/calcular` |
-| `422` | `FUERA_DE_DOMINIO` | Raíz de negativo, logaritmo de cero o negativo, `asin` fuera de [-1, 1], factorial de negativo o no entero, entre otros | `/api/calcular` |
-| `422` | `RESULTADO_FUERA_DE_RANGO` | Resultado infinito o no representable | `/api/calcular` |
+| `422` | `DIVISION_POR_CERO` | División por cero, o cero elevado a un exponente negativo | `/api/calcular` |
+| `422` | `FUERA_DE_DOMINIO` | Raíz de negativo, logaritmo de cero o negativo, `asin` o `acos` fuera de [-1, 1], factorial de negativo o no entero, tangente de 90°, negativo elevado a un exponente con decimales | `/api/calcular` |
+| `422` | `RESULTADO_FUERA_DE_RANGO` | Resultado infinito, demasiado grande o demasiado pequeño | `/api/calcular` |
 | `503` | `REGISTRO_NO_DISPONIBLE` | La base de datos no está disponible | `/api/acciones`, `/api/historial` |
+| `404` | `RUTA_NO_ENCONTRADA` | Ruta que no existe | Cualquier otra |
+| `500` | `ERROR_INTERNO` | Error inesperado; queda en la consola del servidor | Cualquiera |
+
+Los dos últimos no están en la especificación; los agrega `backend/src/app.js`.
+
+Mensajes de los errores de cálculo, tal como los muestra la interfaz en la pantalla:
+
+| Código | Mensaje |
+|---|---|
+| `EXPRESION_INVALIDA` | La expresión no es válida. Revisa los números, operadores y paréntesis. |
+| `DIVISION_POR_CERO` | No se puede dividir por cero. |
+| `FUERA_DE_DOMINIO` | No existe la raíz cuadrada de un número negativo. |
+| `FUERA_DE_DOMINIO` | El logaritmo solo existe para números mayores que cero. |
+| `FUERA_DE_DOMINIO` | El arcoseno solo existe para valores entre -1 y 1. |
+| `FUERA_DE_DOMINIO` | El arcocoseno solo existe para valores entre -1 y 1. |
+| `FUERA_DE_DOMINIO` | El factorial solo existe para números enteros desde cero. |
+| `FUERA_DE_DOMINIO` | La tangente no existe para ese ángulo. |
+| `FUERA_DE_DOMINIO` | No se puede elevar un número negativo a un exponente con decimales. |
+| `RESULTADO_FUERA_DE_RANGO` | El resultado es demasiado grande o demasiado pequeño para mostrarlo. |
+
+Mensajes de los demás errores:
+
+| Código | Mensaje |
+|---|---|
+| `SESION_INVALIDA` | Falta el identificador de sesión o no es válido. |
+| `PETICION_INVALIDA` | Escribe una expresión para calcular. |
+| `PETICION_INVALIDA` | La expresión admite como máximo 200 caracteres. |
+| `PETICION_INVALIDA` | El modo angular debe ser DEG o RAD. |
+| `PETICION_INVALIDA` | El tipo de acción no está permitido. |
+| `PETICION_INVALIDA` | El detalle debe ser un texto. |
+| `PETICION_INVALIDA` | El detalle admite como máximo 200 caracteres. |
+| `PETICION_INVALIDA` | El detalle de un cambio de modo debe ser DEG o RAD. |
+| `PETICION_INVALIDA` | El límite debe ser un número entero entre 1 y 100. |
+| `PETICION_INVALIDA` | La petición debe traer un objeto JSON. |
+| `PETICION_INVALIDA` | La petición no trae un JSON válido. |
+| `PETICION_INVALIDA` | La expresión (o El detalle) contiene caracteres no permitidos. |
+| `REGISTRO_NO_DISPONIBLE` | El registro de acciones no está disponible en este momento. |
 
 ## 6. Flujos principales
 
-Estado: ✅ 6.3 y 6.4 (E-03 y E-04). 🔲 6.1 y 6.2 describen el lado de la API según la
-especificación y se confirman con E-01 y E-02.
+Estado: ✅ Aprobado (E-01 a E-04).
 
 ### 6.1 Calcular y registrar
 
@@ -320,6 +431,18 @@ sequenceDiagram
 
 Un cálculo con error `422` también se registra, con `resultado` nulo y el código en `error`.
 
+Tolerancia a fallos de la base (`backend/src/registro.js`), comprobada por QA en E-02:
+
+- La conexión espera 2 segundos como máximo y cada consulta 3 segundos. Con la base detenida o
+  pausada, el usuario recibe su resultado con `registrado: false` en ese plazo.
+- El backend arranca con la base detenida y registra cuando la base vuelve, sin reiniciarlo.
+- Perder una conexión abierta no bota el proceso.
+- Si se ejecuta el rollback de B-01 con el backend arriba, sigue calculando; al crear la tabla
+  otra vez, vuelve a registrar.
+- Cada fallo de registro queda en la consola del servidor.
+- Limitación informada por `dev-back` y no comprobada por QA: con la base pausada, una fila puede
+  llegar a guardarse aunque la respuesta diga `registrado: false`.
+
 ### 6.2 Registrar otra acción
 
 La acción ocurre en la interfaz aunque su registro falle.
@@ -344,7 +467,7 @@ sequenceDiagram
 ### 6.3 Sesión, registro de acciones e historial en la interfaz
 
 Estado: ✅ Aprobado por QA (E-04, commit `34af9a9`), probado con el backend `25e5b64` y la tabla
-de B-01. Ese backend todavía no está aprobado; aquí se documenta solo el lado de la interfaz.
+de B-01. El lado de la API está en la sección 5.
 
 #### Sesión
 
@@ -563,27 +686,34 @@ Observaciones de QA que no bloquearon la aprobación (`qa/E-03-vuelta-1.md` y `q
    panel muestra el modo de cada cálculo.
 2. **En celular (375×812) la fila `0 . = +` queda fuera de la primera vista.** Es el costo de
    reservar espacio fijo para los mensajes.
-3. `π(2)` se rechaza y `2(π)` se acepta. Viene de la multiplicación implícita del backend, que no
-   está aprobado todavía.
+3. `π(2)` se rechaza y `2(π)` se acepta. Viene de la multiplicación implícita de la API (sección
+   5.1, criterio C6).
 4. `crypto.randomUUID()` exige `localhost` o HTTPS (ver 6.3). No verificado.
 5. `^` como tecla muerta no está verificado con un teclado físico en español.
 
 ## 7. Integraciones y dependencias externas
 
-Estado: ✅ las dependencias del frontend (E-03; E-04 no agregó ninguna). 🔲 Las del backend están por confirmar.
+Estado: ✅ Aprobado. Versiones según `backend/package.json` y `frontend/package.json`.
 
 El sistema no se integra con servicios externos.
 
-| Dependencia | Uso |
-|---|---|
-| Node.js 24 | Ejecutar el backend |
-| Express | API HTTP |
-| `pg` | Conexión con PostgreSQL |
-| `mathjs` | Evaluar expresiones con ámbito restringido |
-| PostgreSQL 16 y Docker | Base de datos local (✅ B-01) |
-| Supertest | Pruebas del backend |
+| Dependencia | Versión | Uso |
+|---|---|---|
+| Node.js | 24 o superior (`engines` de `backend/package.json`) | Ejecutar el backend y las herramientas del frontend |
+| PostgreSQL | 16 (probado con 16.16) | Base de datos |
+| Docker | Sin versión fijada | Contenedor de la base local |
 
-Frontend, según `frontend/package.json` (✅ E-03):
+Backend, según `backend/package.json`:
+
+| Dependencia | Versión declarada | Uso |
+|---|---|---|
+| `express` | `^5.3.0` | API HTTP |
+| `mathjs` | `^15.3.0` | Analizar la sintaxis de las expresiones |
+| `pg` | `^8.23.1` | Conexión con PostgreSQL |
+| `vitest` | `^5.1.2` | Pruebas |
+| `supertest` | `^7.3.2` | Pruebas de la API sin levantar el servidor |
+
+Frontend, según `frontend/package.json`:
 
 | Dependencia | Versión declarada | Uso |
 |---|---|---|
@@ -597,16 +727,20 @@ Frontend, según `frontend/package.json` (✅ E-03):
 
 ## 8. Configuración y variables de entorno
 
-Estado: ✅ los valores de la base local (B-01) y las variables del frontend (E-03). 🔲 El uso de
-las variables por el backend se confirma con E-01 y E-02.
+Estado: ✅ Aprobado (B-01, E-01 a E-03).
 
 | Variable del backend | Valor local |
 |---|---|
+| `PORT` | `3001` (valor por defecto si no se define) |
 | `PGHOST` | `127.0.0.1` |
 | `PGPORT` | `55432` |
 | `PGDATABASE` | `calculadora` |
 | `PGUSER` | `calc` |
-| `PGPASSWORD` | No se escribe aquí. Está en `docs/PILOTO-CALC/bd/B-01_LEEME.md` y deberá estar en `backend/.env.example` (🔲 E-01 o E-02) |
+| `PGPASSWORD` | No se escribe aquí. Está en `backend/.env.example` y en `docs/PILOTO-CALC/bd/B-01_LEEME.md` |
+
+`npm start` lee `backend/.env` si existe (`node --env-file-if-exists=.env`); si no, usa las
+variables del entorno. El ejemplo está en `backend/.env.example`. Las variables `PG*` las lee
+directamente el driver `pg`.
 
 Variables del frontend (✅ E-03). Las lee `frontend/vite.config.js`, desde `frontend/.env` o desde
 el entorno del proceso; el ejemplo está en `frontend/.env.example`:
@@ -619,14 +753,14 @@ el entorno del proceso; el ejemplo está en `frontend/.env.example`:
 Valen tanto para `npm run dev` como para `npm run preview`.
 
 Puertos: base de datos `55432`, publicada solo en `127.0.0.1` (✅ B-01). Frontend `5173` (✅ E-03).
-Backend `3001` (🔲 E-01).
+Backend `3001` (✅ E-01).
 
 El archivo `.env` está excluido en `.gitignore`. No se guardan secretos en el repositorio; la
 contraseña del LEEME sirve solo para la base local de prueba.
 
 ## 9. Cómo levantar, probar y desplegar
 
-Estado: ✅ la base de datos (B-01) y el frontend (E-03). 🔲 El backend no está aprobado.
+Estado: ✅ Aprobado (B-01, E-01 a E-04).
 
 El orden previsto es base de datos, backend y frontend.
 
@@ -670,7 +804,16 @@ host. QA usa `piloto-calc-pg-qa` en `55433`.
 
 ### 9.2 Backend
 
-🔲 Los comandos están por definir cuando QA apruebe E-01.
+Los comandos se ejecutan dentro de `backend/`. Salen de `backend/package.json`.
+
+| Comando | Qué hace |
+|---|---|
+| `npm install` | Instala las dependencias |
+| `npm start` | Levanta la API. Escribe en la consola «API de la calculadora escuchando en http://localhost:3001» |
+| `npm test` | Pruebas de `backend/test/`. No necesitan base de datos |
+| `npm run test:integracion` | Pruebas de `backend/test-integracion/`. Necesitan la base levantada y la tabla creada |
+
+Antes de `npm start`, se copia `backend/.env.example` como `backend/.env`.
 
 ### 9.3 Frontend
 
@@ -699,7 +842,9 @@ La interfaz debe abrirse en `localhost` (o con HTTPS): la sesión usa `crypto.ra
 - Frontend: `npm test` dentro de `frontend/`. Son 67 pruebas en `frontend/pruebas/`, que simulan la
   API con `apiSimulada.js` y no necesitan backend. QA las ejecutó: 67 de 67, y `vite build` terminó
   bien.
-- 🔲 `npm test` deberá pasar dentro de `backend/`.
+- Backend: `npm test` dentro de `backend/` (285 pruebas, sin base de datos) y
+  `npm run test:integracion` (8 pruebas, con base real). QA las ejecutó: 285 de 285 y 8 de 8.
+- Validación integrada final de QA (tarea 4.1): en curso.
 
 ### 9.5 Desplegar
 
@@ -709,17 +854,21 @@ No hay un ambiente real previsto; el piloto se ejecuta solo en local. El procedi
 
 ## 10. Decisiones de diseño
 
-Estado: ✅ las decisiones de base de datos (B-01) y de la interfaz (E-03 y E-04). El resto está aprobado en `design.md`; 🔲 su
-implementación está pendiente.
+Estado: ✅ Aprobado. Reúne las decisiones de `design.md` y las que tomó cada chat al construir.
 
 | Decisión | Motivo o efecto | Alternativa descartada |
 |---|---|---|
-| Evaluar con `mathjs` y un ámbito restringido | Impide ejecutar código arbitrario enviado en la expresión | `eval` |
-| Módulo de cálculo puro, separado de Express | Se puede probar sin servidor | No documentada |
-| Calcular primero y registrar después | La calculadora sigue funcionando con la base caída; la respuesta lo avisa con `registrado: false` | No documentada |
-| Contrato de la API fijado en las specs | Backend y frontend avanzan en paralelo; el frontend puede simular la API en sus pruebas | No documentada |
-| El DBA entrega primero el esquema | El backend necesita la tabla para registrar | No documentada |
-| Conexión por variables de entorno | Mantiene los secretos fuera del código | No documentada |
+| ✅ `mathjs` solo analiza la sintaxis; el cálculo recorre el árbol con una lista blanca (E-01) | Ningún identificador ajeno a la especificación llega a ejecutarse, y cada error sale con su código | `eval`; evaluar con `mathjs` |
+| ✅ Cada valor lleva su error de redondeo acumulado (E-01) | Decide qué es ruido y qué es un resultado real. Un umbral fijo, aun ajustado, volvía a fallar con otros números (rechazos de las vueltas 1 y 2) | Umbral fijo |
+| ✅ Espera máxima de 2 s para conectar y 3 s por consulta (E-02) | El usuario no queda esperando si la base se cuelga | No documentada |
+| ✅ Pruebas con base real en un comando aparte (E-02) | `npm test` no depende de Docker | Una sola suite |
+| ✅ La sesión se revisa antes de leer el cuerpo (E-02, criterio C2) | Sin sesión, la petición no se procesa | No documentada |
+| ✅ `CAMBIO_MODO` exige `DEG` o `RAD` en `detalle` (E-02, criterio C8) | La especificación dice «con el modo nuevo en `detalle`». Francisco autorizó ajustar una prueba existente para esto | Aceptar cualquier detalle |
+| ✅ Módulo de cálculo puro, separado de Express | Se puede probar sin servidor | No documentada |
+| ✅ Calcular primero y registrar después | La calculadora sigue funcionando con la base caída; la respuesta lo avisa con `registrado: false` | No documentada |
+| ✅ Contrato de la API fijado en las specs | Backend y frontend avanzan en paralelo; el frontend puede simular la API en sus pruebas | No documentada |
+| ✅ El DBA entrega primero el esquema | El backend necesita la tabla para registrar | No documentada |
+| ✅ Conexión por variables de entorno | Mantiene los secretos fuera del código | No documentada |
 | ✅ `id` como `bigint` de identidad (B-01) | Decisión del DBA; el driver `pg` lo entrega como texto | No documentada |
 | ✅ El máximo de 200 caracteres no está en la tabla (B-01) | La especificación lo pide en la API y no en la tabla | Restricción de largo en la tabla |
 | ✅ Sin script de backup (B-01) | La ejecución solo crea objetos nuevos | `B-01_01_backup.sql` |
@@ -744,26 +893,29 @@ implementación está pendiente.
 **Consecuencia para la auditoría:** con la base caída, las acciones no quedan registradas. La
 especificación no pide reintentos ni una cola para guardarlas después.
 
-### Puntos que la especificación no define
+### Criterios del coordinador
 
-El coordinador fijó criterios para estos puntos y otros que surgieron después (C1 a C7, en
-`estado.md` de la carpeta de equipo). Se pasan a las secciones 5 y 6, como criterio del
-coordinador, cuando QA aprueba la entrega que los implementa. Ya integrados: C3, C4, C7 y C9
-en las secciones 6.3 y 6.4 (E-03 y E-04). Pendientes: C1, C2, C5, C6 y C8 (E-01 y E-02).
+La especificación no define estos puntos. El coordinador fijó un criterio para cada uno; no
+modifican la especificación y se informan a Francisco en el cierre.
 
-Los cuatro puntos detectados al escribir la base:
-
-1. El cuerpo exacto de las respuestas `400` y `503`: solo se especifica el código. La estructura
-   `error.codigo` y `error.mensaje` está definida para `422`.
-2. Qué error se devuelve si la sesión y la petición son inválidas a la vez.
-3. Qué lleva `detalle` en `HISTORIAL_REUTILIZAR` y en las acciones de memoria.
-4. Qué hacen `MS` y `M+` cuando todavía no hay un resultado.
+| Criterio | Qué resuelve | Dónde está documentado |
+|---|---|---|
+| C1 | Forma de las respuestas `400` y `503` | 5 |
+| C2 | Sesión y petición inválidas a la vez: `SESION_INVALIDA` | 5 |
+| C3 | Contenido de `detalle` en cada acción | 6.3 |
+| C4 | Memoria sin efecto: no hace nada y no se registra | 6.3 y 6.4 |
+| C5 | Resultado demasiado pequeño: `RESULTADO_FUERA_DE_RANGO` | 5.1 |
+| C6 | Multiplicación implícita: se mantiene y se recomienda escribir el `×` | 5.1 |
+| C7 | `⌫` borra una función completa | 6.4 |
+| C8 | `CAMBIO_MODO` exige `DEG` o `RAD` en `detalle` | 5.2 |
+| C9 | `2e+3` es notación científica en la API; la interfaz separa los símbolos | 5.1 y 6.4 |
 
 ## 11. Historial de cambios
 
 | Fecha | ID | Resumen |
 |---|---|---|
 | 25-dic-2026 | PILOTO-CALC | Base del documento a partir de la especificación aprobada. Sin código construido ni entregas aprobadas por QA. |
+| 25-dic-2026 | PILOTO-CALC, E-01 y E-02 | Backend aprobado por QA (commit `26fc74e`): API real con mensajes y códigos, cómo se calcula, límites de precisión, tolerancia a fallos de la base, estructura de `backend/`, variables y comandos. Criterios C1, C2, C5, C6 y C8. Se quita el pendiente de la prueba integrada de B-01. |
 | 25-dic-2026 | PILOTO-CALC, E-04 | Sesión, registro de acciones e historial de la interfaz aprobados por QA (commit `34af9a9`): nueva sección 6.3, criterios C3, C4 y C9, y limitaciones actualizadas (se quitan las dos que E-04 corrigió). El backend sigue sin documentar. |
 | 25-dic-2026 | PILOTO-CALC, E-03 | Calculadora de la interfaz aprobada por QA (commit `fb583dd`): estructura de `frontend/`, acciones y estado, reglas de edición, traducción para la API, teclado físico, variables, comandos y limitaciones conocidas. El backend (E-01) no se documenta: está rechazado. |
 | 25-dic-2026 | PILOTO-CALC, B-01 | Tabla `accion_log` aprobada por QA (commit `b6fa031`): modelo de datos real, scripts de ejecución y rollback, base local y valores de conexión. |
