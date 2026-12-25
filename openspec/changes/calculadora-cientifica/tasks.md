@@ -4,8 +4,8 @@
 
 ## 2. Backend
 
-- [ ] 2.1 [back] E-01: API de cálculo (`POST /api/calcular`): evaluación, modo angular, errores y evaluación segura, con pruebas
-- [ ] 2.2 [back] E-02: registro de acciones e historial (`X-Sesion-Id`, registro de cálculos, `POST /api/acciones`, `GET /api/historial`, tolerancia a base caída), con pruebas
+- [x] 2.1 [back] E-01: API de cálculo (`POST /api/calcular`): evaluación, modo angular, errores y evaluación segura, con pruebas
+- [x] 2.2 [back] E-02: registro de acciones e historial (`X-Sesion-Id`, registro de cálculos, `POST /api/acciones`, `GET /api/historial`, tolerancia a base caída), con pruebas
 
 ## 3. Frontend
 
