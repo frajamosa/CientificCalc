@@ -14,5 +14,5 @@
 
 ## 4. Cierre
 
-- [ ] 4.1 [qa] Validación integrada final de frontend + backend + base
+- [x] 4.1 [qa] Validación integrada final de frontend + backend + base
 - [ ] 4.2 [docs] Documento técnico, paso a producción y manual de usuario (Markdown y Word con pantallazos)
