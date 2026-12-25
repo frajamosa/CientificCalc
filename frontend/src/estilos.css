@@ -111,7 +111,8 @@ h1 {
 }
 
 .mensajes {
-  min-height: 40px;
+  /* Espacio para error y aviso juntos, así el teclado no se mueve al aparecer. */
+  min-height: 84px;
 }
 
 .mensajes p {

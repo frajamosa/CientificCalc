@@ -42,8 +42,12 @@ export function aplicar(estado, accion) {
       return accion.modo === estado.modoAngular ? estado : { ...estado, modoAngular: accion.modo }
     case 'MEMORIA_GUARDAR':
       return resultado === null ? estado : { ...estado, memoria: resultado }
-    case 'MEMORIA_SUMAR':
-      return resultado === null ? estado : { ...estado, memoria: sumar(memoria ?? 0, resultado) }
+    case 'MEMORIA_SUMAR': {
+      if (resultado === null) return estado
+      const suma = sumar(memoria ?? 0, resultado)
+      // Si la suma se desborda se conserva la memoria: `Infinity` no se podría usar después.
+      return Number.isFinite(Number(suma)) ? { ...estado, memoria: suma } : estado
+    }
     case 'MEMORIA_RECUPERAR':
       return memoria === null ? estado : insertar(estado, comoOperando(memoria))
     case 'MEMORIA_LIMPIAR':
