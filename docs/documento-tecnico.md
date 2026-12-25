@@ -1,9 +1,11 @@
 # Documento técnico: calculadora científica
 
-> **Estado al 25-dic-2026: las cinco entregas están aprobadas por QA** (B-01, E-01, E-02, E-03 y
-> E-04) y este documento se comprobó contra su código. **Falta la validación integrada final de
-> QA** (tarea 4.1), que está en curso: si encuentra algo, este documento se actualizará. Las ramas
-> todavía no están integradas en `PILOTO-CALC-proyecto`.
+> **Estado al 25-dic-2026: las cinco entregas y la validación integrada final están aprobadas
+> por QA**, y este documento se comprobó contra su código. La validación final cubrió los 33
+> escenarios de las tres specs sobre la unión de los tres commits aprobados (árbol `36142fa`;
+> informe `qa/4.1-integrada.md` en la carpeta de equipo). Las ramas todavía no están integradas
+> en `PILOTO-CALC-proyecto`: si la integración da ese mismo árbol, su contenido es idéntico al
+> probado.
 >
 > Especificación: `openspec/changes/calculadora-cientifica/` (commit `927fdb2`).
 
@@ -23,6 +25,7 @@ Marcas usadas:
 | E-02 | Registro de acciones e historial | `dev-back` | ✅ Aprobada (commit `26fc74e`) | 5, 6, 8 |
 | E-03 | Calculadora (interfaz) | `dev-front` | ✅ Aprobada (commit `fb583dd`). QA repitió sus 7 escenarios al aprobar E-04 | 2, 3, 6.4, 7, 8, 9 |
 | E-04 | Sesión, registro e historial en la interfaz | `dev-front` | ✅ Aprobada (commit `34af9a9`) | 3, 6.3, 6.4 |
+| 4.1 | Validación integrada final de base, backend y frontend | `qa` | ✅ Aprobada (árbol `36142fa`), sin bloqueantes | Todas |
 
 ## 1. Propósito y alcance
 
@@ -67,6 +70,7 @@ flowchart LR
 |---|---|---|
 | `openspec/config.yaml` | Stack y guías de desarrollo | Existe |
 | `openspec/changes/calculadora-cientifica/` | Especificación aprobada: propuesta, diseño, tareas y specs | Existe |
+| `README.md` | Qué es, cómo levantarlo en local y enlaces a los documentos | Existe |
 | `docs/documento-tecnico.md` | Este documento | Existe |
 | `docs/PILOTO-CALC/paso-a-produccion.md` | Cómo dejar el sistema funcionando y cómo deshacerlo | Existe |
 | `docs/PILOTO-CALC/manual-usuario.md` | Manual para el usuario final (fuente) | Existe |
@@ -209,6 +213,8 @@ Reglas comunes a los tres endpoints:
   ```
 
 - Las respuestas llevan `Cache-Control: no-store`.
+- **La API no tiene autenticación** (fuera de alcance) **y escucha en todas las interfaces de red
+  del equipo**, no solo en `localhost`.
 - **Una petición rechazada con `400` no se registra.** La validación ocurre antes de calcular y
   de registrar, así que no deja fila en `accion_log` ni aparece en el historial. Esto incluye una
   expresión de más de 200 caracteres.
@@ -706,7 +712,7 @@ El sistema no se integra con servicios externos.
 
 | Dependencia | Versión | Uso |
 |---|---|---|
-| Node.js | 24 o superior (`engines` de `backend/package.json`) | Ejecutar el backend y las herramientas del frontend |
+| Node.js | 24.15 o superior, de la rama 24. `backend/package.json` exige 24 o superior; `jsdom`, que usan las pruebas del frontend, exige 24.15. Probado solo con 24.24.0 | Ejecutar el backend y las herramientas del frontend |
 | PostgreSQL | 16 (probado con 16.16) | Base de datos |
 | Docker | Sin versión fijada | Contenedor de la base local |
 
@@ -745,8 +751,9 @@ Estado: ✅ Aprobado (B-01, E-01 a E-03).
 | `PGUSER` | `calc` |
 | `PGPASSWORD` | No se escribe aquí. Está en `backend/.env.example` y en `docs/PILOTO-CALC/bd/B-01_LEEME.md` |
 
-`npm start` lee `backend/.env` si existe (`node --env-file-if-exists=.env`); si no, usa las
-variables del entorno. El ejemplo está en `backend/.env.example`. Las variables `PG*` las lee
+`npm start` lee `backend/.env` si existe (`node --env-file-if-exists=.env`). Una variable que ya
+existe en el entorno le gana a la de `.env`. Si faltan las `PG*`, el backend arranca igual, pero
+los cálculos salen con `registrado: false`, y acciones e historial responden `503`. El ejemplo está en `backend/.env.example`. Las variables `PG*` las lee
 directamente el driver `pg`.
 
 Variables del frontend (✅ E-03). Las lee `frontend/vite.config.js`, desde `frontend/.env` o desde
@@ -816,10 +823,10 @@ Los comandos se ejecutan dentro de `backend/`. Salen de `backend/package.json`.
 
 | Comando | Qué hace |
 |---|---|
-| `npm install` | Instala las dependencias |
-| `npm start` | Levanta la API. Escribe en la consola «API de la calculadora escuchando en http://localhost:3001» |
+| `npm ci` | Instala las dependencias, con las versiones exactas de `package-lock.json` |
+| `npm start` | Levanta la API. Escribe en la consola «API de la calculadora escuchando en http://localhost:3001». Ese mensaje no confirma la conexión con la base: la confirma un cálculo que responde `registrado: true` |
 | `npm test` | Pruebas de `backend/test/`. No necesitan base de datos |
-| `npm run test:integracion` | Pruebas de `backend/test-integracion/`. Necesitan la base levantada y la tabla creada |
+| `npm run test:integracion` | Pruebas de `backend/test-integracion/`. Necesitan la base levantada y la tabla creada. Escriben en la base configurada y al final borran solo sus propias filas: son para la base local, no para una con datos reales |
 
 Antes de `npm start`, se copia `backend/.env.example` como `backend/.env`.
 
@@ -829,14 +836,15 @@ Los comandos se ejecutan dentro de `frontend/`. Salen de `frontend/package.json`
 
 | Comando | Qué hace |
 |---|---|
-| `npm install` | Instala las dependencias |
+| `npm ci` | Instala las dependencias, con las versiones exactas de `package-lock.json` |
 | `npm run dev` | Levanta la interfaz en `http://localhost:5173`, con proxy de `/api` al backend |
 | `npm run build` | Compila la interfaz en `frontend/dist/` |
-| `npm run preview` | Sirve la compilación, con el mismo puerto y proxy |
+| `npm run preview` | Sirve la compilación, con el mismo puerto y proxy. Es la forma prevista para el piloto local; no es un servidor de producción |
 | `npm test` | Ejecuta las pruebas |
 
 Para usar otro puerto u otro backend, se copia `frontend/.env.example` como `frontend/.env` y se
-cambian `PUERTO_FRONTEND` y `URL_BACKEND`.
+cambian `PUERTO_FRONTEND` y `URL_BACKEND`. Después de editar `.env` hay que reiniciar el comando; no
+hace falta compilar de nuevo.
 
 Sin un backend levantado la interfaz carga, pero cada cálculo muestra el mensaje de conexión y
 el panel dice que el historial no está disponible.
@@ -852,12 +860,17 @@ La interfaz debe abrirse en `localhost` (o con HTTPS): la sesión usa `crypto.ra
   bien.
 - Backend: `npm test` dentro de `backend/` (285 pruebas, sin base de datos) y
   `npm run test:integracion` (8 pruebas, con base real). QA las ejecutó: 285 de 285 y 8 de 8.
-- Validación integrada final de QA (tarea 4.1): en curso.
+- Validación integrada final de QA (tarea 4.1): aprobada. Repitió las tres suites (285, 8 y 67),
+  la compilación, las peticiones a la API y un recorrido en el navegador de 55 acciones que
+  calzó fila por fila con `accion_log`.
+- Sin verificar en todo el proyecto: `^` como tecla muerta en un teclado físico en español, el
+  uso desde otro equipo por HTTP y otros navegadores.
 
 ### 9.5 Desplegar
 
 No hay un ambiente real previsto; el piloto se ejecuta solo en local. El procedimiento está en
-`docs/PILOTO-CALC/paso-a-produccion.md`. Fuera de Docker, los scripts se ejecutan con
+`docs/PILOTO-CALC/paso-a-produccion.md`, que también anota lo que cambiaría en un ambiente real
+(publicar `frontend/dist` con un servidor web que reenvíe `/api`, HTTPS y credenciales propias). Fuera de Docker, los scripts se ejecutan con
 `psql -v ON_ERROR_STOP=1 -U <usuario> -d <base> -f <script>`, primero `B-01_02_ejecucion.sql`.
 
 ## 10. Decisiones de diseño
@@ -928,3 +941,4 @@ modifican la especificación y se informan a Francisco en el cierre.
 | 25-dic-2026 | PILOTO-CALC, E-04 | Sesión, registro de acciones e historial de la interfaz aprobados por QA (commit `34af9a9`): nueva sección 6.3, criterios C3, C4 y C9, y limitaciones actualizadas (se quitan las dos que E-04 corrigió). El backend sigue sin documentar. |
 | 25-dic-2026 | PILOTO-CALC, E-01 y E-02 | Backend aprobado por QA (commit `26fc74e`): API real con mensajes y códigos, cómo se calcula, límites de precisión, tolerancia a fallos de la base, estructura de `backend/`, variables y comandos. Criterios C1, C2, C5, C6 y C8. Se quita el pendiente de la prueba integrada de B-01. |
 | 25-dic-2026 | PILOTO-CALC, cierre | Pasada completa: se agregan los documentos de cierre a la estructura, se aclara que las peticiones `400` no se registran, se corrige cómo comprobó QA el aviso de registro y se deja escrito que el cálculo se aparta de `design.md`. Pendiente la validación integrada final de QA (4.1). |
+| 25-dic-2026 | PILOTO-CALC, 4.1 | Validación integrada final aprobada por QA (árbol `36142fa`). Se aplican las confirmaciones de `dba`, `dev-back` y `dev-front`: `npm ci`, Node.js 24.15 o superior, precedencia de las variables de entorno, alcance de las pruebas de integración y advertencia de que la API no tiene autenticación y escucha en todas las interfaces. Se agrega `README.md`. |
