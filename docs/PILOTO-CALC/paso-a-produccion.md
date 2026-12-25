@@ -4,6 +4,12 @@
 > integrada final de QA** (tarea 4.1), en curso. Las ramas todavía no están integradas en
 > `PILOTO-CALC-proyecto`; los archivos que cita este documento existirán juntos después de esa
 > integración.
+>
+> **Pendiente de confirmar con los dueños:** se pidió a `dba`, `dev-back` y `dev-front` que
+> confirmen el orden y los comandos de este documento, y todavía no responden. Los pasos 3 y 4 los
+> ejecutó Documentación (sección 8), pero falta que `dev-front` confirme que `npm run preview` es
+> la forma prevista de servir la interfaz, y que el `dba` diga si el rollback debe eliminar
+> también el contenedor de la base.
 
 ## 1. Resumen
 
@@ -194,7 +200,10 @@ En orden inverso al despliegue:
    - Conviene tener el backend detenido: el script toma un bloqueo exclusivo sobre la tabla.
    - El script se puede repetir sin error.
 
-No hay nada más que deshacer: el backend y el frontend no dejan datos fuera de la tabla.
+El backend y el frontend no dejan datos fuera de la tabla.
+
+**Pendiente:** este plan no elimina el contenedor `piloto-calc-pg` creado en el paso 1. Si debe
+eliminarse y con qué comando lo confirma el `dba`.
 
 ## 8. Cómo se comprobó este documento
 

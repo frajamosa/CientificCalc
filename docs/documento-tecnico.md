@@ -68,6 +68,10 @@ flowchart LR
 | `openspec/config.yaml` | Stack y guías de desarrollo | Existe |
 | `openspec/changes/calculadora-cientifica/` | Especificación aprobada: propuesta, diseño, tareas y specs | Existe |
 | `docs/documento-tecnico.md` | Este documento | Existe |
+| `docs/PILOTO-CALC/paso-a-produccion.md` | Cómo dejar el sistema funcionando y cómo deshacerlo | Existe |
+| `docs/PILOTO-CALC/manual-usuario.md` | Manual para el usuario final (fuente) | Existe |
+| `docs/PILOTO-CALC/manual-usuario.docx` | El mismo manual en Word, con las imágenes incrustadas. Es lo que recibe el usuario | Existe |
+| `docs/PILOTO-CALC/img/` | Capturas del manual | Existe |
 | `backend/` | API | ✅ E-01 y E-02 (detalle abajo) |
 | `frontend/` | Interfaz | ✅ E-03 y E-04 (detalle abajo) |
 | `docs/PILOTO-CALC/bd/B-01_02_ejecucion.sql` | Crea la tabla `accion_log` y su índice | ✅ B-01 |
@@ -205,6 +209,9 @@ Reglas comunes a los tres endpoints:
   ```
 
 - Las respuestas llevan `Cache-Control: no-store`.
+- **Una petición rechazada con `400` no se registra.** La validación ocurre antes de calcular y
+  de registrar, así que no deja fila en `accion_log` ni aparece en el historial. Esto incluye una
+  expresión de más de 200 caracteres.
 
 ### 5.1 `POST /api/calcular`
 
@@ -657,8 +664,8 @@ lo confirmó como criterio C9: la API no cambia y la interfaz lo resuelve así. 
 | La API no responde, tarda más de 10 segundos, o responde algo que no es el JSON esperado (por ejemplo un 500) | «No se pudo conectar con el servidor. Intenta de nuevo.», sin borrar la expresión |
 | `registrado` es `false` | El resultado y el aviso «El cálculo no quedó registrado» |
 
-QA comprobó el aviso de `registrado` y las respuestas 500, vacías o sin JSON con respuestas
-simuladas, no con el backend real.
+QA comprobó el aviso de `registrado` con la base detenida de verdad (E-04). Las respuestas 500,
+vacías o sin JSON las comprobó con respuestas simuladas.
 
 #### Teclado físico
 
@@ -762,7 +769,8 @@ contraseña del LEEME sirve solo para la base local de prueba.
 
 Estado: ✅ Aprobado (B-01, E-01 a E-04).
 
-El orden previsto es base de datos, backend y frontend.
+El orden es base de datos, backend y frontend. El procedimiento completo, con verificación y
+rollback, está en `docs/PILOTO-CALC/paso-a-produccion.md`.
 
 ### 9.1 Base de datos local
 
@@ -848,8 +856,8 @@ La interfaz debe abrirse en `localhost` (o con HTTPS): la sesión usa `crypto.ra
 
 ### 9.5 Desplegar
 
-No hay un ambiente real previsto; el piloto se ejecuta solo en local. El procedimiento quedará en
-`docs/PILOTO-CALC/paso-a-produccion.md` al cierre. Fuera de Docker, los scripts se ejecutan con
+No hay un ambiente real previsto; el piloto se ejecuta solo en local. El procedimiento está en
+`docs/PILOTO-CALC/paso-a-produccion.md`. Fuera de Docker, los scripts se ejecutan con
 `psql -v ON_ERROR_STOP=1 -U <usuario> -d <base> -f <script>`, primero `B-01_02_ejecucion.sql`.
 
 ## 10. Decisiones de diseño
@@ -858,7 +866,7 @@ Estado: ✅ Aprobado. Reúne las decisiones de `design.md` y las que tomó cada 
 
 | Decisión | Motivo o efecto | Alternativa descartada |
 |---|---|---|
-| ✅ `mathjs` solo analiza la sintaxis; el cálculo recorre el árbol con una lista blanca (E-01) | Ningún identificador ajeno a la especificación llega a ejecutarse, y cada error sale con su código | `eval`; evaluar con `mathjs` |
+| ✅ `mathjs` solo analiza la sintaxis; el cálculo recorre el árbol con una lista blanca (E-01). **Se aparta de `design.md`**, que pedía evaluar con `mathjs` y un ámbito restringido | Ningún identificador ajeno a la especificación llega a ejecutarse, y cada error sale con su código. Cumple el objetivo del diseño (nunca `eval`, solo lo listado en la especificación) por otro camino | `eval`; evaluar con `mathjs` y un ámbito restringido (lo que decía el diseño) |
 | ✅ Cada valor lleva su error de redondeo acumulado (E-01) | Decide qué es ruido y qué es un resultado real. Un umbral fijo, aun ajustado, volvía a fallar con otros números (rechazos de las vueltas 1 y 2) | Umbral fijo |
 | ✅ Espera máxima de 2 s para conectar y 3 s por consulta (E-02) | El usuario no queda esperando si la base se cuelga | No documentada |
 | ✅ Pruebas con base real en un comando aparte (E-02) | `npm test` no depende de Docker | Una sola suite |
@@ -915,7 +923,8 @@ modifican la especificación y se informan a Francisco en el cierre.
 | Fecha | ID | Resumen |
 |---|---|---|
 | 25-dic-2026 | PILOTO-CALC | Base del documento a partir de la especificación aprobada. Sin código construido ni entregas aprobadas por QA. |
-| 25-dic-2026 | PILOTO-CALC, E-01 y E-02 | Backend aprobado por QA (commit `26fc74e`): API real con mensajes y códigos, cómo se calcula, límites de precisión, tolerancia a fallos de la base, estructura de `backend/`, variables y comandos. Criterios C1, C2, C5, C6 y C8. Se quita el pendiente de la prueba integrada de B-01. |
-| 25-dic-2026 | PILOTO-CALC, E-04 | Sesión, registro de acciones e historial de la interfaz aprobados por QA (commit `34af9a9`): nueva sección 6.3, criterios C3, C4 y C9, y limitaciones actualizadas (se quitan las dos que E-04 corrigió). El backend sigue sin documentar. |
-| 25-dic-2026 | PILOTO-CALC, E-03 | Calculadora de la interfaz aprobada por QA (commit `fb583dd`): estructura de `frontend/`, acciones y estado, reglas de edición, traducción para la API, teclado físico, variables, comandos y limitaciones conocidas. El backend (E-01) no se documenta: está rechazado. |
 | 25-dic-2026 | PILOTO-CALC, B-01 | Tabla `accion_log` aprobada por QA (commit `b6fa031`): modelo de datos real, scripts de ejecución y rollback, base local y valores de conexión. |
+| 25-dic-2026 | PILOTO-CALC, E-03 | Calculadora de la interfaz aprobada por QA (commit `fb583dd`): estructura de `frontend/`, acciones y estado, reglas de edición, traducción para la API, teclado físico, variables, comandos y limitaciones conocidas. El backend (E-01) no se documenta: está rechazado. |
+| 25-dic-2026 | PILOTO-CALC, E-04 | Sesión, registro de acciones e historial de la interfaz aprobados por QA (commit `34af9a9`): nueva sección 6.3, criterios C3, C4 y C9, y limitaciones actualizadas (se quitan las dos que E-04 corrigió). El backend sigue sin documentar. |
+| 25-dic-2026 | PILOTO-CALC, E-01 y E-02 | Backend aprobado por QA (commit `26fc74e`): API real con mensajes y códigos, cómo se calcula, límites de precisión, tolerancia a fallos de la base, estructura de `backend/`, variables y comandos. Criterios C1, C2, C5, C6 y C8. Se quita el pendiente de la prueba integrada de B-01. |
+| 25-dic-2026 | PILOTO-CALC, cierre | Pasada completa: se agregan los documentos de cierre a la estructura, se aclara que las peticiones `400` no se registran, se corrige cómo comprobó QA el aviso de registro y se deja escrito que el cálculo se aparta de `design.md`. Pendiente la validación integrada final de QA (4.1). |

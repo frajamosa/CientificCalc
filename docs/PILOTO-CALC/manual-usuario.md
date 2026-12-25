@@ -168,17 +168,19 @@ Aparecen en rojo, en la pantalla. Tu operación no se borra: corrígela y pulsa 
 | «La tangente no existe para ese ángulo.» | `tan(90)` en grados | Usa otro ángulo |
 | «No se puede elevar un número negativo a un exponente con decimales.» | `(-8)^0.5` | Usa un exponente entero o una base positiva |
 | «El resultado es demasiado grande o demasiado pequeño para mostrarlo.» | `10^400`, `171!` | Usa valores más moderados |
-| «La expresión admite como máximo 200 caracteres.» | Una operación muy larga | Acorta la operación o divídela en partes |
 
 En el historial, estos cálculos aparecen con un texto corto en rojo: «Expresión no válida»,
 «División por cero», «Valor fuera de dominio» o «Resultado fuera de rango».
+
+Si la operación tiene más de 200 caracteres, verás «La expresión admite como máximo 200
+caracteres.». Acórtala o divídela en partes. Este caso no aparece en el historial.
 
 ### Avisos
 
 | Mensaje | Qué significa | Qué hacer |
 |---|---|---|
-| «No se pudo conectar con el servidor. Intenta de nuevo.» | La calculadora no pudo hacer el cálculo. Tu operación sigue en pantalla | Espera un momento y pulsa `=` otra vez. Si se repite, avisa a soporte |
-| «El cálculo no quedó registrado» | El resultado es correcto, pero no se guardó en el registro | Puedes seguir trabajando. Si necesitas que quede registrado, repite el cálculo más tarde y avisa a soporte |
+| «No se pudo conectar con el servidor. Intenta de nuevo.» | La calculadora no pudo hacer el cálculo. Tu operación sigue en pantalla | Espera un momento y pulsa `=` otra vez. Si se repite, avisa a quien administra la calculadora |
+| «El cálculo no quedó registrado» | El resultado es correcto, pero no se guardó en el registro | Puedes seguir trabajando. Si necesitas que quede registrado, repite el cálculo más tarde y avisa a quien administra la calculadora |
 | «El historial no está disponible en este momento.» | No se pudo consultar el historial. La calculadora sigue funcionando | Sigue trabajando; el historial se actualiza solo cuando vuelve |
 | «Aquí aparecerán tus cálculos.» | Todavía no has hecho nada en esta pestaña | Nada |
 
