@@ -71,6 +71,9 @@ export function validarAccion(cuerpo) {
     if (typeof detalle !== 'string') throw peticionInvalida('El detalle debe ser un texto.')
     validarTexto(detalle, 'El detalle')
   }
+  if (tipo === 'CAMBIO_MODO' && !MODOS.includes(detalle)) {
+    throw peticionInvalida('El detalle de un cambio de modo debe ser DEG o RAD.')
+  }
   validarModo(modoAngular)
   return { tipo, detalle, modoAngular }
 }

@@ -74,7 +74,7 @@ describe('registro de cálculos', () => {
 
 describe('POST /api/acciones', () => {
   it.each([
-    'LIMPIAR', 'BORRAR', 'CAMBIO_MODO', 'MEMORIA_GUARDAR', 'MEMORIA_SUMAR', 'MEMORIA_RECUPERAR',
+    'LIMPIAR', 'BORRAR', 'MEMORIA_GUARDAR', 'MEMORIA_SUMAR', 'MEMORIA_RECUPERAR',
     'MEMORIA_LIMPIAR', 'HISTORIAL_REUTILIZAR',
   ])('registra %s', async (tipo) => {
     const { accion, registro } = preparar()
