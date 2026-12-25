@@ -10,7 +10,7 @@ import { ErrorCalculo } from './errores.js'
  *
  * Cada valor intermedio es un par { x, err }: el número y una cota de su error de
  * redondeo acumulado. Un resultado que no supera su propio error es ruido y vale 0
- * (0.1 + 0.2 - 0.3, sin(pi)); una diferencia exacta, por pequeña que sea al lado de
+ * (ver «margen»: 0.1 + 0.2 - 0.3, sin(pi)); una diferencia exacta, por pequeña que sea al lado de
  * los operandos (2^52 + 1 - 2^52), tiene error 0 y se conserva.
  */
 
@@ -19,8 +19,11 @@ const FACTORIAL_MAXIMO = 170
 // Error relativo de un redondeo, y margen para las funciones de Math.
 const REDONDEO = Number.EPSILON / 2
 const REDONDEO_FUNCION = 2 * Number.EPSILON
-// Con un error relativo mayor que este ya no se puede afirmar que un valor sea un cero con ruido.
-const ERROR_MAXIMO_RUIDO = 1e-6
+// Lo máximo que se corrige como ruido, relativo a la magnitud de los datos. Queda muy por debajo
+// de los 12 dígitos visibles: nunca se cambia un valor que el usuario vería distinto.
+const RUIDO_RELATIVO = 1e-14
+// Tope absoluto: con números muy grandes el margen relativo llegaría a abarcar enteros completos.
+const RUIDO_MAXIMO = 1e-6
 
 const invalida = () =>
   new ErrorCalculo('EXPRESION_INVALIDA', 'La expresión no es válida. Revisa los números, operadores y paréntesis.')
@@ -31,15 +34,19 @@ const fueraDeRango = () =>
 
 const exacto = (x) => ({ x, err: 0 })
 const redondeado = (x) => ({ x, err: REDONDEO * Math.abs(x) })
-/** Anula un valor que solo es ruido. `escala` es la magnitud de lo que se combinó para obtenerlo. */
-const sinRuido = ({ x, err }, escala = 1) =>
-  Math.abs(x) <= err && err <= ERROR_MAXIMO_RUIDO * escala ? exacto(0) : { x, err }
+/**
+ * Cuánto puede apartarse un valor de otro y seguir siendo ruido. Toda decisión basada en el
+ * error pasa por aquí: el error acumulado por sí solo no sirve, porque puede ser enorme
+ * (el seno de un ángulo muy grande ya redondeado).
+ */
+const margen = (err, escala) => Math.min(err, RUIDO_RELATIVO * escala)
+const sinRuido = ({ x, err }, limite) => (Math.abs(x) <= limite ? exacto(0) : { x, err })
 const sonEnteros = (...valores) => valores.every(({ x, err }) => err === 0 && Number.isInteger(x))
 
 /** Devuelve el entero que el valor representa, o NaN si no es entero ni salvo por su error. */
 function comoEntero({ x, err }) {
   const entero = Math.round(x)
-  return Math.abs(x - entero) <= err ? entero : NaN
+  return Math.abs(x - entero) <= Math.min(margen(err, Math.abs(x)), RUIDO_MAXIMO) ? entero : NaN
 }
 
 /** Un número escrito por el usuario es exacto si su forma decimal coincide con el valor binario. */
@@ -59,7 +66,8 @@ function sumar(a, b) {
   // Lo que se perdió al redondear la suma (algoritmo TwoSum de Knuth).
   const parte = x - a.x
   const perdido = a.x - (x - parte) + (b.x - parte)
-  return sinRuido({ x, err: a.err + b.err + Math.abs(perdido) }, Math.max(Math.abs(a.x), Math.abs(b.x)))
+  const err = a.err + b.err + Math.abs(perdido)
+  return sinRuido({ x, err }, margen(err, Math.max(Math.abs(a.x), Math.abs(b.x))))
 }
 
 const negar = ({ x, err }) => ({ x: -x, err })
@@ -133,8 +141,11 @@ function senoCoseno({ x, err }, modo) {
   const enGrados = modo === 'DEG'
   const [seno, coseno] = enGrados ? senoCosenoGrados(x) : [Math.sin(x), Math.cos(x)]
   const errAngulo = enGrados ? (err * Math.PI) / 180 : err
-  const medir = (valor, derivada) =>
-    sinRuido({ x: valor, err: Math.abs(derivada) * errAngulo + REDONDEO_FUNCION * Math.abs(valor) })
+  const radianes = enGrados ? (Math.abs(x) * Math.PI) / 180 : Math.abs(x)
+  const medir = (valor, derivada) => {
+    const errValor = Math.abs(derivada) * errAngulo + REDONDEO_FUNCION * Math.abs(valor)
+    return sinRuido({ x: valor, err: errValor }, Math.min(margen(errValor, radianes), RUIDO_MAXIMO))
+  }
   return { seno: medir(seno, coseno), coseno: medir(coseno, seno) }
 }
 
@@ -149,7 +160,7 @@ function arco(calcular, derivada) {
   return ({ x, err }, modo) => {
     const escala = modo === 'DEG' ? 180 / Math.PI : 1
     const angulo = modo === 'DEG' ? (calcular(x) * 180) / Math.PI : calcular(x)
-    return sinRuido({ x: angulo, err: escala * derivada(x, err) * err + REDONDEO_FUNCION * Math.abs(angulo) })
+    return { x: angulo, err: escala * derivada(x, err) * err + REDONDEO_FUNCION * Math.abs(angulo) }
   }
 }
 
@@ -157,10 +168,12 @@ function arcoAcotado(nombre, calcular) {
   // Cerca de ±1 la derivada crece sin límite; el propio error le pone un tope.
   const evaluarArco = arco(calcular, (x, err) => 1 / Math.sqrt(Math.max(1 - x * x, err, Number.EPSILON)))
   return ({ x, err }, modo) => {
-    if (Math.abs(x) - 1 > err) {
+    // Un 1 con ruido se trata como 1: evita salir del dominio y que acos(1) no dé 0.
+    const esUno = Math.abs(Math.abs(x) - 1) <= margen(err, 1)
+    if (Math.abs(x) > 1 && !esUno) {
       throw fueraDeDominio(`El ${nombre} solo existe para valores entre -1 y 1.`)
     }
-    return evaluarArco({ x: Math.max(-1, Math.min(1, x)), err }, modo)
+    return evaluarArco({ x: esUno ? Math.sign(x) : x, err }, modo)
   }
 }
 
@@ -168,7 +181,8 @@ function logaritmo(calcular, escala) {
   return ({ x, err }) => {
     if (x <= 0) throw fueraDeDominio('El logaritmo solo existe para números mayores que cero.')
     const valor = calcular(x)
-    return sinRuido({ x: valor, err: err / x / escala + REDONDEO_FUNCION * Math.abs(valor) })
+    const errValor = err / x / escala + REDONDEO_FUNCION * Math.abs(valor)
+    return sinRuido({ x: valor, err: errValor }, margen(errValor, 1))
   }
 }
 
