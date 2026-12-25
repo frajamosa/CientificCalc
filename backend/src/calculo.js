@@ -7,58 +7,107 @@ import { ErrorCalculo } from './errores.js'
  * mathjs se usa solo para analizar la sintaxis. El árbol se recorre con una lista
  * blanca y se calcula con las funciones de este archivo, así ningún identificador
  * ajeno a la especificación llega a ejecutarse y cada error sale con su código.
+ *
+ * Cada valor intermedio es un par { x, err }: el número y una cota de su error de
+ * redondeo acumulado. Un resultado que no supera su propio error es ruido y vale 0
+ * (0.1 + 0.2 - 0.3, sin(pi)); una diferencia exacta, por pequeña que sea al lado de
+ * los operandos (2^52 + 1 - 2^52), tiene error 0 y se conserva.
  */
 
 const DIGITOS_SIGNIFICATIVOS = 12
-// Diferencias relativas menores que esto son ruido de coma flotante.
-const TOLERANCIA = 1e-14
 const FACTORIAL_MAXIMO = 170
+// Error relativo de un redondeo, y margen para las funciones de Math.
+const REDONDEO = Number.EPSILON / 2
+const REDONDEO_FUNCION = 2 * Number.EPSILON
+// Con un error relativo mayor que este ya no se puede afirmar que un valor sea un cero con ruido.
+const ERROR_MAXIMO_RUIDO = 1e-6
 
 const invalida = () =>
   new ErrorCalculo('EXPRESION_INVALIDA', 'La expresión no es válida. Revisa los números, operadores y paréntesis.')
 const divisionPorCero = () => new ErrorCalculo('DIVISION_POR_CERO', 'No se puede dividir por cero.')
 const fueraDeDominio = (mensaje) => new ErrorCalculo('FUERA_DE_DOMINIO', mensaje)
 const fueraDeRango = () =>
-  new ErrorCalculo('RESULTADO_FUERA_DE_RANGO', 'El resultado es demasiado grande para mostrarlo.')
+  new ErrorCalculo('RESULTADO_FUERA_DE_RANGO', 'El resultado es demasiado grande o demasiado pequeño para mostrarlo.')
 
-/** Lleva al entero más cercano los valores que solo difieren de él por ruido. */
-function ajustarEntero(x) {
+const exacto = (x) => ({ x, err: 0 })
+const redondeado = (x) => ({ x, err: REDONDEO * Math.abs(x) })
+/** Anula un valor que solo es ruido. `escala` es la magnitud de lo que se combinó para obtenerlo. */
+const sinRuido = ({ x, err }, escala = 1) =>
+  Math.abs(x) <= err && err <= ERROR_MAXIMO_RUIDO * escala ? exacto(0) : { x, err }
+const sonEnteros = (...valores) => valores.every(({ x, err }) => err === 0 && Number.isInteger(x))
+
+/** Devuelve el entero que el valor representa, o NaN si no es entero ni salvo por su error. */
+function comoEntero({ x, err }) {
   const entero = Math.round(x)
-  return Math.abs(x - entero) <= TOLERANCIA * Math.abs(x) ? entero : x
+  return Math.abs(x - entero) <= err ? entero : NaN
 }
 
-/** Suma que devuelve 0 cuando los operandos se cancelan salvo por ruido (0.1 + 0.2 - 0.3). */
+/** Un número escrito por el usuario es exacto si su forma decimal coincide con el valor binario. */
+function literal(x) {
+  const esExacto = Number.isInteger(x) || esDecimalExacto(x)
+  return esExacto ? exacto(x) : redondeado(x)
+}
+
+/** Compara el decimal más corto que identifica a x con su desarrollo decimal completo. */
+function esDecimalExacto(x) {
+  const digitos = (texto) => texto.replace(/e.*$/, '').replace(/[.]/, '').replace(/^0+|0+$/g, '')
+  return digitos(x.toPrecision(100)) === digitos(String(x))
+}
+
 function sumar(a, b) {
-  const suma = a + b
-  const ruido = 4 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b))
-  return Math.abs(suma) <= ruido && a !== 0 && b !== 0 ? 0 : suma
+  const x = a.x + b.x
+  // Lo que se perdió al redondear la suma (algoritmo TwoSum de Knuth).
+  const parte = x - a.x
+  const perdido = a.x - (x - parte) + (b.x - parte)
+  return sinRuido({ x, err: a.err + b.err + Math.abs(perdido) }, Math.max(Math.abs(a.x), Math.abs(b.x)))
+}
+
+const negar = ({ x, err }) => ({ x: -x, err })
+
+function multiplicar(a, b) {
+  const x = a.x * b.x
+  if (!Number.isFinite(x)) throw fueraDeRango()
+  if (x === 0 && a.x !== 0 && b.x !== 0) throw fueraDeRango()
+  if (sonEnteros(a, b) && BigInt(a.x) * BigInt(b.x) === BigInt(x)) return exacto(x)
+  return { x, err: Math.abs(a.x) * b.err + Math.abs(b.x) * a.err + REDONDEO * Math.abs(x) }
 }
 
 function dividir(a, b) {
-  if (b === 0) throw divisionPorCero()
-  return a / b
+  if (b.x === 0) throw divisionPorCero()
+  const x = a.x / b.x
+  if (!Number.isFinite(x)) throw fueraDeRango()
+  if (x === 0 && a.x !== 0) throw fueraDeRango()
+  if (sonEnteros(a, b, exacto(x)) && BigInt(x) * BigInt(b.x) === BigInt(a.x)) return exacto(x)
+  return { x, err: a.err / Math.abs(b.x) + Math.abs(x) * (b.err / Math.abs(b.x) + REDONDEO) }
 }
 
 function potencia(base, exponente) {
-  if (base === 0 && exponente < 0) throw divisionPorCero()
-  if (base < 0) {
-    const entero = ajustarEntero(exponente)
-    if (!Number.isInteger(entero)) {
-      throw fueraDeDominio('No se puede elevar un número negativo a un exponente con decimales.')
-    }
-    return base ** entero
+  if (base.x === 0) {
+    if (exponente.x < 0) throw divisionPorCero()
+    return exacto(0 ** exponente.x)
   }
-  return base ** exponente
+  const n = base.x < 0 ? comoEntero(exponente) : exponente.x
+  if (Number.isNaN(n)) {
+    throw fueraDeDominio('No se puede elevar un número negativo a un exponente con decimales.')
+  }
+  const x = base.x ** n
+  if (!Number.isFinite(x) || x === 0) throw fueraDeRango()
+  if (sonEnteros(base, exponente) && n >= 0) {
+    if (Math.abs(base.x) === 1 || BigInt(base.x) ** BigInt(n) === BigInt(x)) return exacto(x)
+  }
+  const relativo =
+    Math.abs(n) * (base.err / Math.abs(base.x)) +
+    Math.abs(Math.log(Math.abs(base.x))) * exponente.err +
+    REDONDEO_FUNCION
+  return { x, err: Math.abs(x) * relativo }
 }
 
-function factorial(x) {
-  const n = ajustarEntero(x)
-  if (n < 0 || !Number.isInteger(n)) {
-    throw fueraDeDominio('El factorial solo existe para números enteros desde cero.')
-  }
+function factorial(valor) {
+  const n = comoEntero(valor)
+  if (!(n >= 0)) throw fueraDeDominio('El factorial solo existe para números enteros desde cero.')
   if (n > FACTORIAL_MAXIMO) throw fueraDeRango()
-  let producto = 1
-  for (let i = 2; i <= n; i++) producto *= i
+  let producto = exacto(1)
+  for (let i = 2; i <= n; i++) producto = multiplicar(producto, exacto(i))
   return producto
 }
 
@@ -68,79 +117,102 @@ function senoCosenoGrados(grados) {
   const cuartos = Math.round(reducido / 90)
   const resto = reducido - cuartos * 90
   const radianes = (resto * Math.PI) / 180
+  if (radianes === 0 && resto !== 0) throw fueraDeRango()
   const seno = Math.abs(resto) === 30 ? Math.sign(resto) * 0.5 : Math.sin(radianes)
   // A 45° ambos valen lo mismo; se iguala para que la tangente sea exactamente 1.
   const coseno = Math.abs(resto) === 45 ? Math.abs(seno) : Math.cos(radianes)
   switch (((cuartos % 4) + 4) % 4) {
-    case 0: return { seno, coseno }
-    case 1: return { seno: coseno, coseno: -seno }
-    case 2: return { seno: -seno, coseno: -coseno }
-    default: return { seno: -coseno, coseno: seno }
+    case 0: return [seno, coseno]
+    case 1: return [coseno, -seno]
+    case 2: return [-seno, -coseno]
+    default: return [-coseno, seno]
   }
 }
 
-/** Seno y coseno en radianes; anula el residuo que deja pi al no ser exacto (sin(pi) = 0). */
-function senoCosenoRadianes(x) {
-  const ruido = Math.abs(x) >= 1 ? Number.EPSILON * Math.abs(x) : 0
-  const limpiar = (valor) => (Math.abs(valor) <= ruido ? 0 : valor)
-  return { seno: limpiar(Math.sin(x)), coseno: limpiar(Math.cos(x)) }
+function senoCoseno({ x, err }, modo) {
+  const enGrados = modo === 'DEG'
+  const [seno, coseno] = enGrados ? senoCosenoGrados(x) : [Math.sin(x), Math.cos(x)]
+  const errAngulo = enGrados ? (err * Math.PI) / 180 : err
+  const medir = (valor, derivada) =>
+    sinRuido({ x: valor, err: Math.abs(derivada) * errAngulo + REDONDEO_FUNCION * Math.abs(valor) })
+  return { seno: medir(seno, coseno), coseno: medir(coseno, seno) }
 }
 
-const senoCoseno = (x, modo) => (modo === 'DEG' ? senoCosenoGrados(x) : senoCosenoRadianes(x))
-const desdeRadianes = (x, modo) => (modo === 'DEG' ? (x * 180) / Math.PI : x)
-
-function tangente(x, modo) {
-  const { seno, coseno } = senoCoseno(x, modo)
-  if (coseno === 0) throw fueraDeDominio('La tangente no existe para ese ángulo.')
-  return seno / coseno
+function tangente(valor, modo) {
+  const { seno, coseno } = senoCoseno(valor, modo)
+  if (coseno.x === 0) throw fueraDeDominio('La tangente no existe para ese ángulo.')
+  return dividir(seno, coseno)
 }
 
-function acotarArco(x, nombre) {
-  if (Math.abs(x) > 1 + TOLERANCIA) {
-    throw fueraDeDominio(`El ${nombre} solo existe para valores entre -1 y 1.`)
+/** Función inversa: pasa el resultado a grados si corresponde. */
+function arco(calcular, derivada) {
+  return ({ x, err }, modo) => {
+    const escala = modo === 'DEG' ? 180 / Math.PI : 1
+    const angulo = modo === 'DEG' ? (calcular(x) * 180) / Math.PI : calcular(x)
+    return sinRuido({ x: angulo, err: escala * derivada(x, err) * err + REDONDEO_FUNCION * Math.abs(angulo) })
   }
-  return Math.max(-1, Math.min(1, x))
 }
 
-function logaritmo(calcular) {
-  return (x) => {
+function arcoAcotado(nombre, calcular) {
+  // Cerca de ±1 la derivada crece sin límite; el propio error le pone un tope.
+  const evaluarArco = arco(calcular, (x, err) => 1 / Math.sqrt(Math.max(1 - x * x, err, Number.EPSILON)))
+  return ({ x, err }, modo) => {
+    if (Math.abs(x) - 1 > err) {
+      throw fueraDeDominio(`El ${nombre} solo existe para valores entre -1 y 1.`)
+    }
+    return evaluarArco({ x: Math.max(-1, Math.min(1, x)), err }, modo)
+  }
+}
+
+function logaritmo(calcular, escala) {
+  return ({ x, err }) => {
     if (x <= 0) throw fueraDeDominio('El logaritmo solo existe para números mayores que cero.')
-    return calcular(x)
+    const valor = calcular(x)
+    return sinRuido({ x: valor, err: err / x / escala + REDONDEO_FUNCION * Math.abs(valor) })
   }
 }
 
-function raiz(x) {
+function raiz({ x, err }) {
   if (x < 0) throw fueraDeDominio('No existe la raíz cuadrada de un número negativo.')
-  return Math.sqrt(x)
+  if (x === 0) return exacto(0)
+  const valor = Math.sqrt(x)
+  if (err === 0 && Number.isSafeInteger(x) && valor * valor === x && Number.isInteger(valor)) return exacto(valor)
+  return { x: valor, err: err / (2 * valor) + REDONDEO * valor }
+}
+
+function exponencial({ x, err }) {
+  const valor = Math.exp(x)
+  if (!Number.isFinite(valor) || valor === 0) throw fueraDeRango()
+  return { x: valor, err: valor * (err + REDONDEO_FUNCION) }
 }
 
 // Se usan Map, y no objetos, para que nombres como «constructor» no encuentren nada heredado.
 const CONSTANTES = new Map([
-  ['pi', Math.PI],
-  ['e', Math.E],
+  ['pi', redondeado(Math.PI)],
+  ['e', redondeado(Math.E)],
 ])
 
 const FUNCIONES = new Map([
-  ['sin', (x, modo) => senoCoseno(x, modo).seno],
-  ['cos', (x, modo) => senoCoseno(x, modo).coseno],
+  ['sin', (valor, modo) => senoCoseno(valor, modo).seno],
+  ['cos', (valor, modo) => senoCoseno(valor, modo).coseno],
   ['tan', tangente],
-  ['asin', (x, modo) => desdeRadianes(Math.asin(acotarArco(x, 'arcoseno')), modo)],
-  ['acos', (x, modo) => desdeRadianes(Math.acos(acotarArco(x, 'arcocoseno')), modo)],
-  ['atan', (x, modo) => desdeRadianes(Math.atan(x), modo)],
-  ['log', logaritmo(Math.log10)],
-  ['ln', logaritmo(Math.log)],
+  ['asin', arcoAcotado('arcoseno', Math.asin)],
+  ['acos', arcoAcotado('arcocoseno', Math.acos)],
+  ['atan', arco(Math.atan, (x) => 1 / (1 + x * x))],
+  ['log', logaritmo(Math.log10, Math.LN10)],
+  ['ln', logaritmo(Math.log, 1)],
   ['sqrt', raiz],
-  ['abs', Math.abs],
-  ['exp', Math.exp],
+  ['abs', ({ x, err }) => ({ x: Math.abs(x), err })],
+  ['exp', exponencial],
 ])
 
 const OPERADORES = new Map([
   ['add', sumar],
-  ['subtract', (a, b) => sumar(a, -b)],
-  ['multiply', (a, b) => a * b],
+  ['subtract', (a, b) => sumar(a, negar(b))],
+  ['multiply', multiplicar],
   ['divide', dividir],
   ['pow', potencia],
-  ['unaryMinus', (a) => -a],
+  ['unaryMinus', negar],
   ['unaryPlus', (a) => a],
   ['factorial', factorial],
 ])
@@ -149,6 +221,7 @@ const OPERADORES = new Map([
 const CARACTERES_PERMITIDOS = /^[0-9A-Za-z.+\-*/^()!\s]*$/
 // mathjs entiende como números literales como 0x10 e Infinity, que la especificación no incluye.
 const LITERALES_AJENOS = /0[xob]|Infinity|NaN/i
+const NUMEROS = /(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/gi
 
 function analizar(expresion) {
   if (!CARACTERES_PERMITIDOS.test(expresion) || LITERALES_AJENOS.test(expresion)) throw invalida()
@@ -183,16 +256,23 @@ function validar(nodo) {
   }
 }
 
+/** Un número como 1e-400 llega del análisis convertido en 0; se detecta en el texto original. */
+function rechazarNumerosDiminutos(expresion) {
+  for (const [numero, mantisa] of expresion.matchAll(NUMEROS)) {
+    if (Number(numero) === 0 && /[1-9]/.test(mantisa)) throw fueraDeRango()
+  }
+}
+
 function evaluar(nodo, modo) {
   const valor = evaluarNodo(nodo, modo)
-  if (!Number.isFinite(valor)) throw fueraDeRango()
+  if (!Number.isFinite(valor.x)) throw fueraDeRango()
   return valor
 }
 
 function evaluarNodo(nodo, modo) {
   switch (nodo.type) {
     case 'ConstantNode':
-      return nodo.value
+      return literal(nodo.value)
     case 'SymbolNode':
       return CONSTANTES.get(nodo.name)
     case 'ParenthesisNode':
@@ -219,5 +299,6 @@ function formatear(valor) {
 export function calcular(expresion, modoAngular = 'DEG') {
   const arbol = analizar(expresion)
   validar(arbol)
-  return formatear(evaluar(arbol, modoAngular))
+  rechazarNumerosDiminutos(expresion)
+  return formatear(evaluar(arbol, modoAngular).x)
 }
