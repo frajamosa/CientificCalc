@@ -2,9 +2,9 @@
 
 > **Estado al 25-dic-2026.** Las cinco entregas y la validación integrada final están aprobadas
 > por QA (`qa/4.1-integrada.md` en la carpeta de equipo, árbol `36142fa`). `dba`, `dev-back` y
-> `dev-front` confirmaron el orden y los comandos de este documento. Las ramas todavía no están
-> integradas en `PILOTO-CALC-proyecto`; los archivos que cita este documento existirán juntos
-> después de esa integración.
+> `dev-front` confirmaron el orden y los comandos de este documento. Las ramas están integradas en
+> `PILOTO-CALC-proyecto` desde el commit `944568e`: los archivos que cita este documento están
+> todos en esa rama.
 
 ## 1. Resumen
 
@@ -28,7 +28,7 @@ en un ambiente real está en la sección 8.
 | PostgreSQL 16 | Imagen `postgres:16`. Probado con 16.16 |
 | Node.js 24.15 o superior, de la rama 24 | Probado solo con 24.24.0 |
 | Puertos libres | `55432` (base), `3001` (backend) y `5173` (frontend) |
-| Código | El repositorio con las ramas integradas |
+| Código | El repositorio en la rama `PILOTO-CALC-proyecto`, del commit `944568e` en adelante |
 | Respaldo | No aplica: la base es nueva y el script solo crea objetos |
 | Accesos y ventana | No aplican en el piloto local |
 

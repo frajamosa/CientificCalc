@@ -3,9 +3,10 @@
 > **Estado al 25-dic-2026: las cinco entregas y la validación integrada final están aprobadas
 > por QA**, y este documento se comprobó contra su código. La validación final cubrió los 33
 > escenarios de las tres specs sobre la unión de los tres commits aprobados (árbol `36142fa`;
-> informe `qa/4.1-integrada.md` en la carpeta de equipo). Las ramas todavía no están integradas
-> en `PILOTO-CALC-proyecto`: si la integración da ese mismo árbol, su contenido es idéntico al
-> probado.
+> informe `qa/4.1-integrada.md` en la carpeta de equipo). Las ramas están integradas en
+> `PILOTO-CALC-proyecto` desde el commit `944568e`: `backend/`, `frontend/` y `docs/PILOTO-CALC/bd/`
+> son idénticos a los de ese árbol probado; la integración solo agrega los documentos y el avance
+> de `tasks.md`.
 >
 > Especificación: `openspec/changes/calculadora-cientifica/` (commit `927fdb2`).
 
@@ -120,10 +121,10 @@ Archivos de `frontend/` (E-03 y E-04):
 | `frontend/src/estilos.css` | Estilos |
 | `frontend/pruebas/` | 67 pruebas con Vitest y Testing Library; `apiSimulada.js` reemplaza `fetch` |
 
-Los archivos de B-01 están en la rama `worktree-kind-murdock-c91428` (commit `b6fa031`), los de E-01
-y E-02 en `worktree-hopeful-leavitt-5e3966` (commit `26fc74e`) y los de E-03 y E-04 en
-`worktree-xenodochial-northcutt-b0e883` (commit `34af9a9`). Llegarán a la rama del proyecto,
-`PILOTO-CALC-proyecto`, con la integración final.
+Los archivos de B-01 vienen de la rama `worktree-kind-murdock-c91428` (commit `b6fa031`), los de E-01
+y E-02 de `worktree-hopeful-leavitt-5e3966` (commit `26fc74e`) y los de E-03 y E-04 de
+`worktree-xenodochial-northcutt-b0e883` (commit `34af9a9`). Están todos juntos en la rama del
+proyecto, `PILOTO-CALC-proyecto`, desde el commit de integración `944568e`.
 
 ## 4. Modelo de datos
 
@@ -942,3 +943,4 @@ modifican la especificación y se informan a Francisco en el cierre.
 | 25-dic-2026 | PILOTO-CALC, E-01 y E-02 | Backend aprobado por QA (commit `26fc74e`): API real con mensajes y códigos, cómo se calcula, límites de precisión, tolerancia a fallos de la base, estructura de `backend/`, variables y comandos. Criterios C1, C2, C5, C6 y C8. Se quita el pendiente de la prueba integrada de B-01. |
 | 25-dic-2026 | PILOTO-CALC, cierre | Pasada completa: se agregan los documentos de cierre a la estructura, se aclara que las peticiones `400` no se registran, se corrige cómo comprobó QA el aviso de registro y se deja escrito que el cálculo se aparta de `design.md`. Pendiente la validación integrada final de QA (4.1). |
 | 25-dic-2026 | PILOTO-CALC, 4.1 | Validación integrada final aprobada por QA (árbol `36142fa`). Se aplican las confirmaciones de `dba`, `dev-back` y `dev-front`: `npm ci`, Node.js 24.15 o superior, precedencia de las variables de entorno, alcance de las pruebas de integración y advertencia de que la API no tiene autenticación y escucha en todas las interfaces. Se agrega `README.md`. El paso a producción incluye la limpieza local opcional del contenedor de la base. |
+| 25-dic-2026 | PILOTO-CALC, integración | Las ramas quedan integradas en `PILOTO-CALC-proyecto` (commit `944568e`). Se quita de este documento y del paso a producción el aviso de que estaban sin integrar. |
