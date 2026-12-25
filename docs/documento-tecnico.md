@@ -1,9 +1,8 @@
 # Documento técnico: calculadora científica
 
-> **Estado al 25-dic-2026: están aprobadas por QA la base de datos (B-01) y la calculadora de la
-> interfaz (E-03).** El backend no está aprobado: E-01 fue rechazada en su primera vuelta y aquí
-> no se documenta su código. Sesión, registro de acciones e historial en la interfaz (E-04) no
-> existen todavía. Lo marcado 🔲 viene de la especificación aprobada
+> **Estado al 25-dic-2026: están aprobadas por QA la base de datos (B-01) y toda la interfaz
+> (E-03 y E-04).** El backend no está aprobado: E-01 y E-02 siguen en QA y aquí no se documenta
+> su código. Lo marcado 🔲 viene de la especificación aprobada
 > (`openspec/changes/calculadora-cientifica/`, commit `927fdb2`) y describe lo que el sistema
 > **deberá** hacer. Cada sección se comprueba contra el código cuando QA aprueba su entrega.
 
@@ -18,10 +17,10 @@ Marcas usadas en cada sección:
 | Entrega | Qué incluye | Responsable | Estado | Secciones que confirma |
 |---|---|---|---|---|
 | B-01 | Tabla `accion_log`, scripts y base local | `dba` | ✅ Aprobada (commit `b6fa031`) | 4, 8, 9 |
-| E-01 | API de cálculo | `dev-back` | 🔲 Rechazada por QA en la vuelta 1; en corrección | 2, 3, 5, 6.1, 7, 8, 9 |
-| E-02 | Registro de acciones e historial | `dev-back` | 🔲 Pendiente (depende de B-01) | 5, 6, 8 |
-| E-03 | Calculadora (interfaz) | `dev-front` | ✅ Aprobada (commit `fb583dd`). QA repetirá sus escenarios cuando E-01 esté corregida | 2, 3, 6.4, 7, 8, 9 |
-| E-04 | Sesión, registro e historial en la interfaz | `dev-front` | 🔲 Pendiente | 6.2, 6.3 |
+| E-01 | API de cálculo | `dev-back` | 🔲 En QA (tercera vuelta) | 2, 3, 5, 6.1, 7, 8, 9 |
+| E-02 | Registro de acciones e historial | `dev-back` | 🔲 En QA | 5, 6, 8 |
+| E-03 | Calculadora (interfaz) | `dev-front` | ✅ Aprobada (commit `fb583dd`). QA repitió sus 7 escenarios al aprobar E-04 | 2, 3, 6.4, 7, 8, 9 |
+| E-04 | Sesión, registro e historial en la interfaz | `dev-front` | ✅ Aprobada (commit `34af9a9`) | 3, 6.3, 6.4 |
 
 ## 1. Propósito y alcance
 
@@ -54,7 +53,7 @@ flowchart LR
 
 | Componente | Tecnología | Responsabilidad |
 |---|---|---|
-| Interfaz | React 19 + Vite 8, JavaScript | ✅ E-03: pantalla, teclado, teclado físico, memoria y modo angular. 🔲 E-04: sesión, registro de acciones y panel de historial |
+| Interfaz | React 19 + Vite 8, JavaScript | ✅ E-03: pantalla, teclado, teclado físico, memoria y modo angular. ✅ E-04: sesión, registro de acciones y panel de historial |
 | API | Node.js 24, JavaScript ESM, Express | Validar peticiones, calcular, registrar y entregar el historial |
 | Módulo de cálculo | `mathjs` con ámbito restringido | Evaluar expresiones; separado de Express para probarlo sin servidor |
 | Base de datos | PostgreSQL 16, contenedor `piloto-calc-pg` | Guardar las acciones en `accion_log` |
@@ -67,14 +66,14 @@ flowchart LR
 | `openspec/changes/calculadora-cientifica/` | Especificación aprobada: propuesta, diseño, tareas y specs | Existe |
 | `docs/documento-tecnico.md` | Este documento | Existe |
 | `backend/` | API | 🔲 Por construir (E-01, E-02) |
-| `frontend/` | Interfaz | ✅ E-03 (detalle abajo). 🔲 E-04 |
+| `frontend/` | Interfaz | ✅ E-03 y E-04 (detalle abajo) |
 | `docs/PILOTO-CALC/bd/B-01_02_ejecucion.sql` | Crea la tabla `accion_log` y su índice | ✅ B-01 |
 | `docs/PILOTO-CALC/bd/B-01_03_rollback.sql` | Elimina la tabla `accion_log` | ✅ B-01 |
 | `docs/PILOTO-CALC/bd/B-01_LEEME.md` | Cómo levantar la base local, conexión y evidencia de pruebas | ✅ B-01 |
 
 Los archivos de `backend/` están por definir cuando QA apruebe E-01.
 
-Archivos de `frontend/` (E-03):
+Archivos de `frontend/` (E-03 y E-04):
 
 | Ruta | Contenido |
 |---|---|
@@ -83,19 +82,22 @@ Archivos de `frontend/` (E-03):
 | `frontend/.env.example` | Variables `PUERTO_FRONTEND` y `URL_BACKEND` |
 | `frontend/index.html` | Página base, con el contenedor `#raiz` |
 | `frontend/src/principal.jsx` | Punto de entrada: carga la fuente, los estilos y `App` |
-| `frontend/src/App.jsx` | Componente `App`: une `Pantalla`, `Teclado` y los dos hooks |
+| `frontend/src/App.jsx` | Componente `App`: une `Pantalla`, `Teclado`, `Historial` y los tres hooks |
 | `frontend/src/componentes/Pantalla.jsx` | Indicadores de modo y memoria, expresión, resultado, error y aviso |
 | `frontend/src/componentes/Teclado.jsx` | Botones, agrupados en modo angular, memoria, funciones científicas y números y operadores |
+| `frontend/src/componentes/Historial.jsx` | Panel de historial (E-04) |
 | `frontend/src/useCalculadora.js` | Hook `useCalculadora`: estado, llamada a la API y cola de teclas en espera |
+| `frontend/src/useHistorial.js` | Hook `useHistorial`: envío ordenado de acciones y consulta del historial (E-04) |
 | `frontend/src/useTecladoFisico.js` | Hook `useTecladoFisico`: convierte teclas en acciones |
-| `frontend/src/logica/estado.js` | Función pura `aplicar(estado, accion)` y `ESTADO_INICIAL` |
-| `frontend/src/logica/expresion.js` | Traducción para la API, borrado, inserción de resultados y suma de memoria |
-| `frontend/src/logica/api.js` | `calcular(expresion, modoAngular, senal)`: única llamada a la API |
+| `frontend/src/logica/estado.js` | Funciones puras `aplicar(estado, accion)` y `registroDe(antes, accion, despues)`, y `ESTADO_INICIAL` |
+| `frontend/src/logica/expresion.js` | Traducción hacia y desde la API, borrado, inserción de resultados y suma de memoria |
+| `frontend/src/logica/api.js` | Las tres llamadas a la API: `calcular`, `registrarAccion` y `consultarHistorial` |
+| `frontend/src/logica/sesion.js` | `obtenerSesionId()`: UUID de sesión en `sessionStorage` (E-04) |
 | `frontend/src/estilos.css` | Estilos |
-| `frontend/pruebas/` | 42 pruebas con Vitest y Testing Library; `apiSimulada.js` reemplaza `fetch` |
+| `frontend/pruebas/` | 67 pruebas con Vitest y Testing Library; `apiSimulada.js` reemplaza `fetch` |
 
 Los archivos de B-01 están en la rama `worktree-kind-murdock-c91428` (commit `b6fa031`) y los de E-03
-en `worktree-xenodochial-northcutt-b0e883` (commit `fb583dd`). Llegarán a la rama del proyecto,
+y E-04 en `worktree-xenodochial-northcutt-b0e883` (commit `34af9a9`). Llegarán a la rama del proyecto,
 `PILOTO-CALC-proyecto`, con la integración final.
 
 ## 4. Modelo de datos
@@ -171,8 +173,8 @@ No verificado por QA: la medición del uso del índice con 20.011 filas, que es 
 
 ## 5. API
 
-Estado: 🔲 Especificado. Se confirma con E-01 y E-02. E-01 fue rechazada por QA en su primera
-vuelta, así que esta sección sigue describiendo solo la especificación.
+Estado: 🔲 Especificado. Se confirma con E-01 y E-02, que siguen en QA; esta sección describe
+solo la especificación.
 
 **Encabezado obligatorio en los tres endpoints:** `X-Sesion-Id`, con un UUID. Si falta o no es
 válido, la API responde `400` con `SESION_INVALIDA` y no registra nada.
@@ -286,7 +288,8 @@ El formato exacto de `id` y `creadoEn` está por definir en E-02.
 
 ## 6. Flujos principales
 
-Estado: ✅ 6.4 (E-03). 🔲 6.1 a 6.3 están especificados y se confirman con E-01, E-02 y E-04.
+Estado: ✅ 6.3 y 6.4 (E-03 y E-04). 🔲 6.1 y 6.2 describen el lado de la API según la
+especificación y se confirman con E-01 y E-02.
 
 ### 6.1 Calcular y registrar
 
@@ -338,22 +341,105 @@ sequenceDiagram
     end
 ```
 
-### 6.3 Sesión e historial
+### 6.3 Sesión, registro de acciones e historial en la interfaz
 
-1. Al cargar, la interfaz genera un UUID de sesión y lo conserva mientras la pestaña esté abierta.
-2. Lo envía en `X-Sesion-Id` en cada petición.
-3. Actualiza el panel de historial después de cada acción. El panel muestra el tipo, la expresión,
-   el resultado o error, y la hora.
-4. Al hacer clic en un cálculo, copia su expresión a la pantalla y registra
-   `HISTORIAL_REUTILIZAR`.
+Estado: ✅ Aprobado por QA (E-04, commit `34af9a9`), probado con el backend `25e5b64` y la tabla
+de B-01. Ese backend todavía no está aprobado; aquí se documenta solo el lado de la interfaz.
+
+#### Sesión
+
+- `obtenerSesionId()` (`logica/sesion.js`) genera un UUID con `crypto.randomUUID()` y lo guarda en
+  `sessionStorage`, con la clave `calculadora.sesionId`.
+- Se conserva al recargar la página, con su historial. Una pestaña nueva tiene otra sesión. Al
+  duplicar una pestaña, el navegador copia la sesión.
+- `logica/api.js` lo envía en `X-Sesion-Id` en las tres llamadas.
+- **`crypto.randomUUID()` solo existe en `localhost` o con HTTPS.** Si la interfaz se abre por
+  `http://` con otra dirección, ninguna llamada funcionaría. No afecta al piloto local. QA lo
+  dedujo del código; no está probado.
+
+#### Qué se registra
+
+Cada cambio de estado pasa por `registroDe(antes, accion, despues)` (`logica/estado.js`). Si
+devuelve un registro, se envía a `POST /api/acciones` con `tipo`, `detalle` y `modoAngular` (el
+modo vigente después de la acción).
+
+| Tipo | Cuándo | `detalle` |
+|---|---|---|
+| `LIMPIAR` | `C` o `Escape`, siempre | No lleva |
+| `BORRAR` | `⌫` o `Backspace`, siempre | No lleva |
+| `CAMBIO_MODO` | Al elegir el modo que no está activo | El modo nuevo: `DEG` o `RAD` |
+| `MEMORIA_GUARDAR` | `MS` con un resultado | El valor que queda en memoria |
+| `MEMORIA_SUMAR` | `M+` con un resultado | El valor que queda en memoria, no el sumando |
+| `MEMORIA_RECUPERAR` | `MR` con memoria | El valor recuperado |
+| `MEMORIA_LIMPIAR` | `MC` con memoria | No lleva |
+| `HISTORIAL_REUTILIZAR` | Clic en un cálculo del panel | La expresión reutilizada, en el formato de la API |
+
+- El contenido de `detalle` sigue el criterio C3 del coordinador.
+- **Lo que no tiene efecto no se registra** (criterio C4 del coordinador): `MS` y `M+` sin un
+  resultado, `MR` y `MC` sin memoria, elegir el modo ya activo y un `M+` que desbordaría la
+  memoria.
+- Un cálculo no se envía a `/api/acciones`: lo registra la API al atender `/api/calcular`.
+- `registrarAccion` nunca lanza un error: si el registro falla, la acción ya ocurrió en pantalla
+  y el usuario no ve ningún mensaje.
+
+#### Orden de los envíos
+
+`useHistorial` conserva el orden en que ocurrieron las acciones:
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant I as Interfaz
+    participant A as API
+    U->>I: Pulsa C
+    I->>I: Limpia la pantalla
+    I->>A: POST /api/acciones (LIMPIAR)
+    U->>I: Escribe 2+3 y pulsa =
+    I->>I: Espera el registro pendiente, 500 ms como máximo
+    A-->>I: Respuesta del registro
+    I->>A: POST /api/calcular
+    A-->>I: Resultado
+    I->>A: GET /api/historial?limite=100
+    A-->>I: Acciones de la sesión
+    I->>I: Actualiza el panel
+```
+
+- Las acciones se envían de a una, en fila.
+- Antes de calcular, la interfaz espera los registros pendientes hasta 500 ms
+  (`ESPERA_MAXIMA_REGISTROS_MS`). Si un registro tarda más, el cálculo sale igual y el orden en la
+  base podría invertirse.
+- Las teclas pulsadas antes de `C` durante un cálculo en curso también se aplican y se
+  registran; solo se descartan los cálculos pendientes.
+
+#### Panel de historial
+
+- `consultarHistorial` pide `GET /api/historial?limite=100`, el máximo. Se consulta al cargar la
+  página, después de cada cálculo y cuando termina la fila de registros.
+- Si llegan dos respuestas, una atrasada no reemplaza a una más nueva.
+- Cada entrada muestra el tipo, la hora (formato de 24 horas, `es-CL`) y, según el tipo, la
+  expresión con su resultado o error, o el `detalle`. Los cálculos muestran además el modo angular.
+- Las expresiones se muestran con `×`, `÷`, `π` y `√` (`aExpresionVisible`).
+- El historial trae solo el código de error. El panel lo muestra con un texto propio:
+
+  | Código | Texto en el panel |
+  |---|---|
+  | `EXPRESION_INVALIDA` | Expresión no válida |
+  | `DIVISION_POR_CERO` | División por cero |
+  | `FUERA_DE_DOMINIO` | Valor fuera de dominio |
+  | `RESULTADO_FUERA_DE_RANGO` | Resultado fuera de rango |
+
+- **Reutilizar:** solo los cálculos son botones, también los que terminaron en error. Al hacer
+  clic, la expresión reemplaza lo que hay en pantalla y queda lista para editar o calcular. No
+  cambia el modo angular.
+- Sin acciones, el panel dice «Aquí aparecerán tus cálculos.».
+- Si el historial no se puede consultar, dice «El historial no está disponible en este
+  momento.». La calculadora sigue funcionando y el panel se actualiza solo cuando vuelve.
 
 ### 6.4 Calculadora en la interfaz
 
-Estado: ✅ Aprobado por QA (E-03, commit `fb583dd`), probado con el backend de E-01 (`39ece5a`).
-Como E-01 está rechazada, QA repetirá estos escenarios con el backend corregido.
-
-**Todavía no incluye (🔲 E-04):** la interfaz no envía `X-Sesion-Id`, no llama a `/api/acciones`
-ni a `/api/historial`, y no tiene panel de historial.
+Estado: ✅ Aprobado por QA (E-03, commit `fb583dd`, con ajustes de E-04 en `34af9a9`). QA repitió
+los 7 escenarios de E-03 con el backend `25e5b64` al aprobar E-04. La sesión, el registro y el
+historial están en la sección 6.3.
 
 #### Cómo está armada
 
@@ -365,6 +451,8 @@ flowchart LR
     E -->|"CALCULAR"| C["calcular()<br/>logica/api.js"]
     C -->|"POST /api/calcular"| API[API]
     A --> P["Pantalla.jsx"]
+    A --> R["registroDe()<br/>logica/estado.js"]
+    R -->|"POST /api/acciones"| API
 ```
 
 Los botones y las teclas no cambian el estado directamente: producen una acción y la entregan a
@@ -378,13 +466,14 @@ Los botones y las teclas no cambian el estado directamente: producen una acción
 | `BORRAR` | `⌫` o `Backspace` | Quita el último elemento de la expresión |
 | `CAMBIO_MODO` (con `modo`) | Botones `DEG` y `RAD` | Cambia el modo angular |
 | `MEMORIA_GUARDAR` | `MS` | Guarda el resultado actual en memoria |
-| `MEMORIA_SUMAR` | `M+` | Suma el resultado actual a la memoria (desde 0 si estaba vacía) |
+| `MEMORIA_SUMAR` | `M+` | Suma el resultado actual a la memoria (desde 0 si estaba vacía). Si la suma se desborda, la memoria no cambia |
 | `MEMORIA_RECUPERAR` | `MR` | Inserta el valor de memoria en la expresión |
 | `MEMORIA_LIMPIAR` | `MC` | Vacía la memoria |
+| `HISTORIAL_REUTILIZAR` (con `expresion`) | Clic en un cálculo del historial | Reemplaza la expresión en pantalla |
 | `CALCULO_INICIADO`, `CALCULO_TERMINADO` | Internas de `useCalculadora` | Marcan la espera y guardan el resultado, el error y el aviso |
 
-Los nombres de las acciones coinciden con los tipos de la sección 5.2, pero en E-03 son solo
-internos: todavía no se envían a la API.
+Los nombres de las acciones coinciden con los tipos de la sección 5.2. Cuáles se envían a la API
+y con qué `detalle` está en la sección 6.3.
 
 El estado (`ESTADO_INICIAL`) tiene: `expresion`, `resultado`, `error`, `aviso`, `calculada`,
 `calculando`, `modoAngular` (`DEG` al inicio) y `memoria`. La memoria y el modo viven solo en el
@@ -404,6 +493,10 @@ navegador y se pierden al recargar la página.
   bloquean: si hay un cálculo en curso, la acción espera el resultado.
 - **`M+`** suma en el navegador con 12 dígitos significativos, igual que la API (`sumar`).
 - **Indicador de memoria:** una `M` en la pantalla cuando hay un valor guardado.
+- **Resultado anterior:** al editar la expresión después de un cálculo, el resultado sigue visible
+  pero atenuado, para indicar que ya no corresponde a lo que hay en pantalla.
+- **Espacio fijo para mensajes:** la pantalla reserva el alto de un error y un aviso juntos, así
+  los botones no se mueven cuando aparecen.
 
 C4 y C7 son criterios del coordinador para puntos que la especificación no define; no son texto
 de la especificación.
@@ -420,15 +513,19 @@ de la especificación.
 | `√(` | `sqrt(` |
 
 Además separa con un espacio los símbolos contiguos: `2e+3` se envía como `2 e+3`. Sin el
-espacio, el evaluador leería el número 2000 y no «2 por e, más 3».
+espacio, la API lo lee como notación científica (2000) y no como «2 por e, más 3». El coordinador
+lo confirmó como criterio C9: la API no cambia y la interfaz lo resuelve así. QA comprobó que
+`2` `e` `+` `3` da `8.43656365692`.
+
+`aExpresionVisible` hace la traducción inversa para mostrar el historial.
 
 #### Llamada a la API y espera
 
-- Una sola llamada: `POST /api/calcular` con `{ expresion, modoAngular }`.
+- `POST /api/calcular` con `{ expresion, modoAngular }` y el encabezado `X-Sesion-Id`.
 - Espera máxima de 10 segundos (`ESPERA_MAXIMA_MS` en `logica/api.js`).
 - Las teclas pulsadas mientras se espera se guardan y se aplican en orden al llegar la respuesta.
-- `C` cancela el cálculo en curso y descarta las teclas en espera, salvo que entre ellas haya una
-  acción de memoria que necesita ese resultado.
+- `C` cancela el cálculo en curso y los cálculos en espera; las demás teclas en espera se
+  aplican antes de limpiar. Si entre ellas hay una acción de memoria, `C` espera el resultado.
 
 | Situación | Lo que muestra la interfaz |
 |---|---|
@@ -459,18 +556,21 @@ simuladas, no con el backend real.
 
 #### Limitaciones conocidas
 
-Observaciones de QA que no bloquearon la aprobación (`qa/E-03-vuelta-1.md`):
+Observaciones de QA que no bloquearon la aprobación (`qa/E-03-vuelta-1.md` y `qa/E-04-vuelta-1.md`):
 
-1. Cuando hay un error y un aviso a la vez, los botones bajan unos 40 px; un segundo clic rápido
-   puede caer en otra tecla.
-2. Sumar varias veces `10^308` con `M+` deja la memoria en `Infinity`, y `MR` inserta un valor que
-   la API rechaza.
+1. **Reutilizar un cálculo no cambia el modo angular.** `sin(π÷2)` hecho en `RAD` da `1`;
+   reutilizado en `DEG` da `0.027412133592`. La especificación solo pide copiar la expresión, y el
+   panel muestra el modo de cada cálculo.
+2. **En celular (375×812) la fila `0 . = +` queda fuera de la primera vista.** Es el costo de
+   reservar espacio fijo para los mensajes.
 3. `π(2)` se rechaza y `2(π)` se acepta. Viene de la multiplicación implícita del backend, que no
    está aprobado todavía.
+4. `crypto.randomUUID()` exige `localhost` o HTTPS (ver 6.3). No verificado.
+5. `^` como tecla muerta no está verificado con un teclado físico en español.
 
 ## 7. Integraciones y dependencias externas
 
-Estado: ✅ las dependencias del frontend (E-03). 🔲 Las del backend están por confirmar.
+Estado: ✅ las dependencias del frontend (E-03; E-04 no agregó ninguna). 🔲 Las del backend están por confirmar.
 
 El sistema no se integra con servicios externos.
 
@@ -587,14 +687,17 @@ Los comandos se ejecutan dentro de `frontend/`. Salen de `frontend/package.json`
 Para usar otro puerto u otro backend, se copia `frontend/.env.example` como `frontend/.env` y se
 cambian `PUERTO_FRONTEND` y `URL_BACKEND`.
 
-Sin un backend levantado la interfaz carga, pero cada cálculo muestra el mensaje de conexión.
+Sin un backend levantado la interfaz carga, pero cada cálculo muestra el mensaje de conexión y
+el panel dice que el historial no está disponible.
+
+La interfaz debe abrirse en `localhost` (o con HTTPS): la sesión usa `crypto.randomUUID()`.
 
 ### 9.4 Probar
 
 - Base de datos: no tiene pruebas automáticas. Se comprueba con la verificación del paso 4 de 9.1; la
   evidencia del ciclo completo está en `B-01_LEEME.md` y en el informe de QA.
-- Frontend: `npm test` dentro de `frontend/`. Son 42 pruebas en `frontend/pruebas/`, que simulan la
-  API con `apiSimulada.js` y no necesitan backend. QA las ejecutó: 42 de 42, y `vite build` terminó
+- Frontend: `npm test` dentro de `frontend/`. Son 67 pruebas en `frontend/pruebas/`, que simulan la
+  API con `apiSimulada.js` y no necesitan backend. QA las ejecutó: 67 de 67, y `vite build` terminó
   bien.
 - 🔲 `npm test` deberá pasar dentro de `backend/`.
 
@@ -606,7 +709,7 @@ No hay un ambiente real previsto; el piloto se ejecuta solo en local. El procedi
 
 ## 10. Decisiones de diseño
 
-Estado: ✅ las decisiones de base de datos (B-01) y de la interfaz (E-03). El resto está aprobado en `design.md`; 🔲 su
+Estado: ✅ las decisiones de base de datos (B-01) y de la interfaz (E-03 y E-04). El resto está aprobado en `design.md`; 🔲 su
 implementación está pendiente.
 
 | Decisión | Motivo o efecto | Alternativa descartada |
@@ -629,6 +732,13 @@ implementación está pendiente.
 | ✅ Espacio entre símbolos contiguos al enviar (E-03) | `2e+3` sin espacio se leería como 2000 | No documentada |
 | ✅ Teclas en cola mientras responde la API (E-03) | No se pierde ninguna tecla; `C` cancela | Bloquear el teclado durante la espera |
 | ✅ Botones de memoria atenuados pero no bloqueados (E-03, criterio C4) | Con un cálculo en curso, la acción puede esperar el resultado | Deshabilitar los botones |
+| ✅ Sesión en `sessionStorage` (E-04) | Se conserva al recargar y cada pestaña nueva tiene la suya, como pide la especificación | No documentada |
+| ✅ Acciones enviadas de a una, y el cálculo espera hasta 500 ms (E-04) | Conserva el orden de auditoría sin retrasar los cálculos de forma notoria | Envíos en paralelo |
+| ✅ No se registra lo que no tiene efecto (E-04, criterio C4) | El registro refleja lo que realmente ocurrió | No documentada |
+| ✅ `detalle` de memoria con el valor que queda guardado (E-04, criterio C3) | Permite reconstruir la memoria desde el registro | Registrar el sumando |
+| ✅ El historial pide el máximo, `limite=100` (E-04) | Decisión de `dev-front` | No documentada |
+| ✅ Espacio fijo para los mensajes (E-04) | Los botones no se mueven al aparecer un error y un aviso; a cambio, en celular la última fila queda fuera de la primera vista | Alto variable (E-03) |
+| ✅ `M+` no cambia la memoria si la suma se desborda (E-04) | `Infinity` no se podría usar después | No documentada |
 | ✅ Scripts que se pueden repetir (B-01) | Usan `IF NOT EXISTS` e `IF EXISTS`; una segunda ejecución no da error ni cambia nada | No documentada |
 
 **Consecuencia para la auditoría:** con la base caída, las acciones no quedan registradas. La
@@ -638,8 +748,8 @@ especificación no pide reintentos ni una cola para guardarlas después.
 
 El coordinador fijó criterios para estos puntos y otros que surgieron después (C1 a C7, en
 `estado.md` de la carpeta de equipo). Se pasan a las secciones 5 y 6, como criterio del
-coordinador, cuando QA aprueba la entrega que los implementa. Ya integrados: C4 y C7 en la
-sección 6.4 (E-03). Pendientes: C1, C2, C5 y C6 (E-01 y E-02) y C3 (E-02 y E-04).
+coordinador, cuando QA aprueba la entrega que los implementa. Ya integrados: C3, C4, C7 y C9
+en las secciones 6.3 y 6.4 (E-03 y E-04). Pendientes: C1, C2, C5, C6 y C8 (E-01 y E-02).
 
 Los cuatro puntos detectados al escribir la base:
 
@@ -654,5 +764,6 @@ Los cuatro puntos detectados al escribir la base:
 | Fecha | ID | Resumen |
 |---|---|---|
 | 25-dic-2026 | PILOTO-CALC | Base del documento a partir de la especificación aprobada. Sin código construido ni entregas aprobadas por QA. |
+| 25-dic-2026 | PILOTO-CALC, E-04 | Sesión, registro de acciones e historial de la interfaz aprobados por QA (commit `34af9a9`): nueva sección 6.3, criterios C3, C4 y C9, y limitaciones actualizadas (se quitan las dos que E-04 corrigió). El backend sigue sin documentar. |
 | 25-dic-2026 | PILOTO-CALC, E-03 | Calculadora de la interfaz aprobada por QA (commit `fb583dd`): estructura de `frontend/`, acciones y estado, reglas de edición, traducción para la API, teclado físico, variables, comandos y limitaciones conocidas. El backend (E-01) no se documenta: está rechazado. |
 | 25-dic-2026 | PILOTO-CALC, B-01 | Tabla `accion_log` aprobada por QA (commit `b6fa031`): modelo de datos real, scripts de ejecución y rollback, base local y valores de conexión. |
