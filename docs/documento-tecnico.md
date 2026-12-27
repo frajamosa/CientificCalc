@@ -8,7 +8,9 @@
 > son idénticos a los de ese árbol probado; la integración solo agrega los documentos y el avance
 > de `tasks.md`.
 >
-> Especificación: `openspec/changes/calculadora-cientifica/` (commit `927fdb2`).
+> Especificación vigente: `openspec/specs/` (`calculo-cientifico`, `interfaz-calculadora` y
+> `registro-acciones`). El cambio original, aprobado en el commit `927fdb2`, quedó archivado en
+> `openspec/changes/archive/2026-12-26-calculadora-cientifica/` (commit `45ae358`).
 
 ## Estado de las entregas
 
@@ -70,7 +72,8 @@ flowchart LR
 | Ruta | Contenido | Estado |
 |---|---|---|
 | `openspec/config.yaml` | Stack y guías de desarrollo | Existe |
-| `openspec/changes/calculadora-cientifica/` | Especificación aprobada: propuesta, diseño, tareas y specs | Existe |
+| `openspec/specs/` | Especificación vigente: `calculo-cientifico`, `interfaz-calculadora` y `registro-acciones` | Existe |
+| `openspec/changes/archive/2026-12-26-calculadora-cientifica/` | Cambio original archivado: propuesta, diseño, tareas y specs | Existe |
 | `README.md` | Qué es, cómo levantarlo en local y enlaces a los documentos | Existe |
 | `docs/documento-tecnico.md` | Este documento | Existe |
 | `docs/PILOTO-CALC/paso-a-produccion.md` | Cómo dejar el sistema funcionando y cómo deshacerlo | Existe |
@@ -880,7 +883,7 @@ Estado: ✅ Aprobado. Reúne las decisiones de `design.md` y las que tomó cada 
 
 | Decisión | Motivo o efecto | Alternativa descartada |
 |---|---|---|
-| ✅ `mathjs` solo analiza la sintaxis; el cálculo recorre el árbol con una lista blanca (E-01). **Se aparta de `design.md`**, que pedía evaluar con `mathjs` y un ámbito restringido | Ningún identificador ajeno a la especificación llega a ejecutarse, y cada error sale con su código. Cumple el objetivo del diseño (nunca `eval`, solo lo listado en la especificación) por otro camino | `eval`; evaluar con `mathjs` y un ámbito restringido (lo que decía el diseño) |
+| ✅ `mathjs` solo analiza la sintaxis; el cálculo recorre el árbol con una lista blanca (E-01). `design.md` lo describe así desde el commit `01fc756`; el diseño inicial pedía evaluar con `mathjs` y un ámbito restringido | Ningún identificador ajeno a la especificación llega a ejecutarse, y cada error sale con su código. Cumple el objetivo del diseño (nunca `eval`, solo lo listado en la especificación) | `eval`; evaluar con `mathjs` y un ámbito restringido (lo que pedía el diseño inicial) |
 | ✅ Cada valor lleva su error de redondeo acumulado (E-01) | Decide qué es ruido y qué es un resultado real. Un umbral fijo, aun ajustado, volvía a fallar con otros números (rechazos de las vueltas 1 y 2) | Umbral fijo |
 | ✅ Espera máxima de 2 s para conectar y 3 s por consulta (E-02) | El usuario no queda esperando si la base se cuelga | No documentada |
 | ✅ Pruebas con base real en un comando aparte (E-02) | `npm test` no depende de Docker | Una sola suite |
@@ -944,3 +947,4 @@ modifican la especificación y se informan a Francisco en el cierre.
 | 25-dic-2026 | PILOTO-CALC, cierre | Pasada completa: se agregan los documentos de cierre a la estructura, se aclara que las peticiones `400` no se registran, se corrige cómo comprobó QA el aviso de registro y se deja escrito que el cálculo se aparta de `design.md`. Pendiente la validación integrada final de QA (4.1). |
 | 25-dic-2026 | PILOTO-CALC, 4.1 | Validación integrada final aprobada por QA (árbol `36142fa`). Se aplican las confirmaciones de `dba`, `dev-back` y `dev-front`: `npm ci`, Node.js 24.15 o superior, precedencia de las variables de entorno, alcance de las pruebas de integración y advertencia de que la API no tiene autenticación y escucha en todas las interfaces. Se agrega `README.md`. El paso a producción incluye la limpieza local opcional del contenedor de la base. |
 | 25-dic-2026 | PILOTO-CALC, integración | Las ramas quedan integradas en `PILOTO-CALC-proyecto` (commit `944568e`). Se quita de este documento y del paso a producción el aviso de que estaban sin integrar. |
+| 26-dic-2026 | PILOTO-CALC, archivo | La especificación vigente pasa a `openspec/specs/` y el cambio original queda archivado en `openspec/changes/archive/2026-12-26-calculadora-cientifica/` (commit `45ae358`). `design.md` ya describe el cálculo como se construyó (commit `01fc756`): el documento deja de decir que se aparta del diseño. |
