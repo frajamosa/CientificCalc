@@ -80,3 +80,7 @@ Para desarrollar la interfaz se usa `npm run dev` en lugar de `build` y `preview
 | `backend/` | `npm test` | Nada más (285 pruebas) |
 | `backend/` | `npm run test:integracion` | La base levantada y la tabla creada (8 pruebas). Escribe en la base configurada: úsala solo con la base local |
 | `frontend/` | `npm test` | Nada más (67 pruebas) |
+
+## Licencia
+
+Código libre bajo la [licencia MIT](LICENSE).
